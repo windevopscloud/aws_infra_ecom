@@ -9,7 +9,7 @@ eks_addon_coredns           = "v1.14.7-eksbuild.35"
 eks_addon_kube_proxy        = "v1.35.3-eksbuild.69"
 eks_addon_vpc_cni           = "v1.23.3-eksbuild.2"
 eks_addon_ebs_csi_driver    = "v1.69.0-eksbuild.1"
-eks_addon_secrets_store_csi = "v3.2.0-eksbuild.1-csi-driver-provider"
+eks_addon_secrets_store_csi = "v3.2.0-eksbuild.1"
 
 # system node group (Karpenter adds the rest later)
 lt_desired_size   = 3
