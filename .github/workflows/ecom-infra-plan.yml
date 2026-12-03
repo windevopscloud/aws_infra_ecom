@@ -1,0 +1,185 @@
+name: ecom-infra-plan
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Environment (folder, tfvars, backend and GitHub environment)"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - uat
+          - prod
+      rebuild_ami:
+        description: "Force a rebuild of the tools AMI (otherwise built only if packer files changed or no AMI exists)"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: ecom-infra
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: "us-east-1"
+  VAR_BACKEND: ${{ inputs.environment }}
+  TF_DIRECTORY: "./${{ inputs.environment }}"
+  PK_DIRECTORY: "./${{ inputs.environment }}/eks-tools/packer"
+  AMI_NAME_PREFIX: "ecom-eks-tools-ami"
+
+jobs:
+  build-ami:
+    # same rule as infra_aws: build when the packer folder changed or no AMI exists yet
+    runs-on: runner_ecom_infra
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 45
+    env:
+      HOME: /tmp
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Verify AWS CLI
+        run: aws sts get-caller-identity
+
+      - name: Detect changes in packer folder
+        run: |
+          CHANGED=false
+          if [ "${{ github.event.inputs.rebuild_ami }}" = "true" ]; then
+            echo "Rebuild forced"
+            CHANGED=true
+          elif git rev-parse HEAD~1 >/dev/null 2>&1; then
+            if git diff --name-only HEAD~1 HEAD | grep -E "^${PK_DIRECTORY#./}/" >/dev/null; then
+              echo "Packer files changed in the last commit"
+              CHANGED=true
+            fi
+          fi
+          echo "PACKER_CHANGED=$CHANGED" >> $GITHUB_ENV
+
+      - name: Check if AMI exists
+        run: |
+          AMI_ID=$(aws ec2 describe-images \
+            --owners self \
+            --region ${{ env.AWS_REGION }} \
+            --filters "Name=name,Values=${{ env.AMI_NAME_PREFIX }}-*" "Name=state,Values=available" \
+            --query 'Images | sort_by(@, &CreationDate)[-1].ImageId' \
+            --output text)
+
+          if [ "$AMI_ID" = "None" ] || [ -z "$AMI_ID" ]; then
+            echo "No AMI found"
+            echo "AMI_EXISTS=false" >> $GITHUB_ENV
+          else
+            echo "Found AMI: $AMI_ID"
+            echo "AMI_EXISTS=true" >> $GITHUB_ENV
+          fi
+
+      - name: Setup Packer
+        if: env.PACKER_CHANGED == 'true' || env.AMI_EXISTS == 'false'
+        uses: hashicorp/setup-packer@v3
+        with:
+          version: "1.16.2"
+
+      - name: Install Packer Amazon plugin
+        if: env.PACKER_CHANGED == 'true' || env.AMI_EXISTS == 'false'
+        working-directory: ${{ env.PK_DIRECTORY }}
+        run: |
+          mkdir -p $HOME/.packer.d/plugins
+          packer plugins install github.com/hashicorp/amazon
+          packer plugins installed
+
+      - name: Init Packer
+        if: env.PACKER_CHANGED == 'true' || env.AMI_EXISTS == 'false'
+        working-directory: ${{ env.PK_DIRECTORY }}
+        run: |
+          packer version
+          packer init .
+
+      - name: Build EKS Tools AMI
+        if: env.PACKER_CHANGED == 'true' || env.AMI_EXISTS == 'false'
+        working-directory: ${{ env.PK_DIRECTORY }}
+        run: |
+          set -euo pipefail
+          echo "Building new AMI..."
+          packer build . | tee build.log
+
+  plan:
+    needs: [build-ami]
+    runs-on: runner_ecom_infra
+    environment: ${{ inputs.environment }}
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIRECTORY }}
+        shell: bash
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Check environment folder exists
+        working-directory: .
+        run: |
+          test -d "${TF_DIRECTORY}" || { echo "Folder ${TF_DIRECTORY} not found - create it (copy dev) first"; exit 1; }
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.0"
+          terraform_wrapper: false
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Verify AWS CLI
+        run: aws sts get-caller-identity
+
+      - name: Terraform Init
+        run: terraform init -reconfigure -backend-config=${VAR_BACKEND}-backend.hcl -input=false
+
+      - name: Terraform Validate
+        run: terraform validate -no-color
+
+      - name: Terraform Format Check
+        continue-on-error: true
+        run: terraform fmt -check -recursive -diff
+
+      - name: Terraform Plan
+        run: terraform plan -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -out=tfplan-${VAR_BACKEND}
+
+      - name: Package plan for apply
+        run: |
+          PKG="${{ runner.temp }}/planpkg"
+          rm -rf "$PKG" && mkdir -p "$PKG"
+          cp "tfplan-${VAR_BACKEND}" "$PKG/tfplan-${VAR_BACKEND}"
+          cp .terraform.lock.hcl "$PKG/.terraform.lock.hcl"
+          echo "${{ github.sha }}" > "$PKG/plan-sha.txt"
+
+      - name: Upload plan artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+          path: ${{ runner.temp }}/planpkg
+          include-hidden-files: true
+          retention-days: 3
+          if-no-files-found: error
+
+      - name: Show how to apply
+        run: |
+          echo "Plan run id: ${{ github.run_id }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Run ecom-infra-action with plan_run_id = ${{ github.run_id }} to apply exactly this plan." >> "$GITHUB_STEP_SUMMARY"

@@ -1,4 +1,4 @@
-name: ecom-infra
+name: ecom-infra-action
 
 on:
   workflow_dispatch:
@@ -13,22 +13,20 @@ on:
           - uat
           - prod
       action:
-        description: "plan, apply or destroy"
+        description: "apply or destroy"
         required: true
-        default: "plan"
+        default: "apply"
         type: choice
         options:
-          - plan
           - apply
           - destroy
-      rebuild_ami:
-        description: "Force a rebuild of the tools AMI (otherwise built only if packer files changed or no AMI exists)"
+      plan_run_id:
+        description: "Run id of an ecom-infra-plan run. Applies that saved tfplan. Empty or artifact missing: plan now, then apply"
         required: false
-        default: false
-        type: boolean
+        default: ""
       confirm:
         description: "Type the action again (apply or destroy) to confirm"
-        required: false
+        required: true
         default: ""
 
 concurrency:
@@ -43,21 +41,27 @@ env:
   AMI_NAME_PREFIX: "ecom-eks-tools-ami"
 
 jobs:
+  confirm:
+    runs-on: runner_ecom_infra
+    steps:
+      - name: Check confirmation
+        run: |
+          if [ "${{ github.event.inputs.confirm }}" != "${{ github.event.inputs.action }}" ]; then
+            echo "Type '${{ github.event.inputs.action }}' in the confirm box"
+            exit 1
+          fi
+
   build-ami:
+    needs: [confirm]
     # same rule as infra_aws: build when the packer folder changed or no AMI exists yet
-    if: ${{ github.event.inputs.action != 'destroy' }}
+    # only needed when no saved plan is given (apply then has to plan first)
+    if: ${{ github.event.inputs.action == 'apply' && github.event.inputs.plan_run_id == '' }}
     runs-on: runner_ecom_infra
     environment: ${{ inputs.environment }}
     timeout-minutes: 45
     env:
       HOME: /tmp
     steps:
-      - name: Check confirmation
-        if: ${{ github.event.inputs.action != 'plan' && github.event.inputs.confirm != github.event.inputs.action }}
-        run: |
-          echo "Type '${{ github.event.inputs.action }}' in the confirm box"
-          exit 1
-
       - name: Checkout code
         uses: actions/checkout@v6
         with:
@@ -135,25 +139,48 @@ jobs:
           packer build . | tee build.log
 
   terraform:
-    needs: [build-ami]
-    if: ${{ !cancelled() && (needs.build-ami.result == 'success' || needs.build-ami.result == 'skipped') }}
+    needs: [confirm, build-ami]
+    if: ${{ !cancelled() && needs.confirm.result == 'success' && (needs.build-ami.result == 'success' || needs.build-ami.result == 'skipped') }}
     runs-on: runner_ecom_infra
     environment: ${{ inputs.environment }}
     timeout-minutes: 90
+    permissions:
+      contents: read
+      actions: read
     defaults:
       run:
         working-directory: ${{ env.TF_DIRECTORY }}
         shell: bash
     steps:
-      - name: Check confirmation
-        if: ${{ github.event.inputs.action != 'plan' && github.event.inputs.confirm != github.event.inputs.action }}
+      - name: Download saved plan
+        id: dl
+        if: ${{ github.event.inputs.action == 'apply' && github.event.inputs.plan_run_id != '' }}
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: tfplan-${{ inputs.environment }}
+          path: ${{ runner.temp }}/planpkg
+          run-id: ${{ github.event.inputs.plan_run_id }}
+          repository: ${{ github.repository }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Is a saved plan available
         working-directory: .
         run: |
-          echo "Type '${{ github.event.inputs.action }}' in the confirm box"
-          exit 1
+          PKG="${{ runner.temp }}/planpkg"
+          if [ -f "$PKG/tfplan-${VAR_BACKEND}" ] && [ -f "$PKG/plan-sha.txt" ] && [ "${{ github.event.inputs.action }}" = "apply" ]; then
+            echo "HAVE_PLAN=true" >> "$GITHUB_ENV"
+            echo "PLAN_SHA=$(cat "$PKG/plan-sha.txt")" >> "$GITHUB_ENV"
+            echo "Using saved plan from run ${{ github.event.inputs.plan_run_id }}"
+          else
+            echo "HAVE_PLAN=false" >> "$GITHUB_ENV"
+            echo "No saved plan: will plan now"
+          fi
 
       - name: Checkout code
         uses: actions/checkout@v6
+        with:
+          ref: ${{ env.PLAN_SHA || github.sha }}
 
       - name: Check environment folder exists
         working-directory: .
@@ -177,24 +204,28 @@ jobs:
       - name: Verify AWS CLI
         run: aws sts get-caller-identity
 
+      - name: Put saved plan in place
+        if: env.HAVE_PLAN == 'true'
+        run: |
+          PKG="${{ runner.temp }}/planpkg"
+          cp "$PKG/tfplan-${VAR_BACKEND}" "./tfplan-${VAR_BACKEND}"
+          cp "$PKG/.terraform.lock.hcl" ./.terraform.lock.hcl
+
       - name: Terraform Init
         run: terraform init -reconfigure -backend-config=${VAR_BACKEND}-backend.hcl -input=false
 
       - name: Terraform Validate
+        if: github.event.inputs.action == 'apply' && env.HAVE_PLAN != 'true'
         run: terraform validate -no-color
 
-      - name: Terraform Format Check
-        continue-on-error: true
-        run: terraform fmt -check -recursive -diff
-
-      - name: Terraform Plan
-        if: ${{ github.event.inputs.action != 'destroy' }}
-        run: terraform plan -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -out=tfplan
+      - name: Terraform Plan (no saved plan)
+        if: github.event.inputs.action == 'apply' && env.HAVE_PLAN != 'true'
+        run: terraform plan -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -out=tfplan-${VAR_BACKEND}
 
       - name: Terraform Apply
-        if: ${{ github.event.inputs.action == 'apply' }}
-        run: terraform apply -input=false -no-color tfplan
+        if: github.event.inputs.action == 'apply'
+        run: terraform apply -input=false -no-color "tfplan-${VAR_BACKEND}"
 
       - name: Terraform Destroy
-        if: ${{ github.event.inputs.action == 'destroy' }}
+        if: github.event.inputs.action == 'destroy'
         run: terraform destroy -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -auto-approve
