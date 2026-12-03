@@ -64,3 +64,41 @@ variable "lt_key_name" {
   type    = string
   default = null
 }
+
+variable "karpenter_version" {
+  type        = string
+  description = "Karpenter Helm chart version (exact). 1.9 or later is needed for Kubernetes 1.35"
+}
+
+variable "karpenter_image_tag" {
+  type        = string
+  description = "Karpenter controller image tag mirrored into private ECR (mirror/images.json); keep equal to the chart version"
+}
+
+variable "karpenter_general_capacity_types" {
+  type = list(string)
+}
+
+variable "karpenter_general_instance_types" {
+  type = list(string)
+}
+
+variable "karpenter_general_cpu_limit" {
+  type = number
+}
+
+variable "karpenter_stable_instance_types" {
+  type = list(string)
+}
+
+variable "karpenter_stable_cpu_limit" {
+  type = number
+}
+
+variable "karpenter_consolidate_after" {
+  type = string
+}
+
+variable "karpenter_node_volume_size" {
+  type = number
+}

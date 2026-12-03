@@ -8,6 +8,7 @@ locals {
     "ec2",
     "elasticloadbalancing",
     "secretsmanager",
+    "sqs",
   ])
 }
 

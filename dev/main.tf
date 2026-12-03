@@ -50,3 +50,37 @@ module "tools" {
     Terraform   = "true"
   }
 }
+
+# Nodes beyond the 3 managed ones: general (spot first) and stable (on-demand, tainted) pools
+module "karpenter" {
+  source = "./karpenter"
+
+  environment            = var.environment
+  aws_region             = var.aws_region
+  cluster_name           = module.eks.cluster_name
+  cluster_endpoint       = module.eks.cluster_endpoint
+  oidc_provider_arn      = module.eks.oidc_provider_arn
+  oidc_provider_url      = module.eks.oidc_provider_url
+  node_role_name         = module.eks.node_role_name
+  node_role_arn          = module.eks.node_role_arn
+  node_security_group_id = module.eks.node_security_group_id
+  subnet_ids             = local.private_subnets
+
+  karpenter_version      = var.karpenter_version
+  karpenter_image_tag    = var.karpenter_image_tag
+  general_capacity_types = var.karpenter_general_capacity_types
+  general_instance_types = var.karpenter_general_instance_types
+  general_cpu_limit      = var.karpenter_general_cpu_limit
+  stable_instance_types  = var.karpenter_stable_instance_types
+  stable_cpu_limit       = var.karpenter_stable_cpu_limit
+  consolidate_after      = var.karpenter_consolidate_after
+  node_volume_size       = var.karpenter_node_volume_size
+
+  tags = {
+    Environment = "ecom-${var.environment}"
+    Terraform   = "true"
+  }
+
+  # nodes must exist to host the controller; the karpenter image must already be mirrored into ECR
+  depends_on = [module.eks]
+}

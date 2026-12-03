@@ -1,0 +1,15 @@
+name: general
+amiAlias: al2023@latest
+instanceProfile: ""
+subnetIds: []
+securityGroupIds: []
+instanceTypes: ["m5.large"]
+capacityTypes: ["on-demand"]
+cpuLimit: 16
+consolidationPolicy: WhenEmptyOrUnderutilized
+consolidateAfter: 5m
+volumeSize: 20
+expireAfter: 720h
+labels: {}
+taints: []
+tags: {}
