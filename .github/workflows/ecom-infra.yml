@@ -3,6 +3,15 @@ name: ecom-infra
 on:
   workflow_dispatch:
     inputs:
+      environment:
+        description: "Environment (folder, tfvars, backend and GitHub environment)"
+        required: true
+        default: "dev"
+        type: choice
+        options:
+          - dev
+          - uat
+          - prod
       action:
         description: "plan, apply or destroy"
         required: true
@@ -23,12 +32,13 @@ concurrency:
 
 env:
   AWS_REGION: "us-east-1"
-  VAR_BACKEND: dev
-  TF_DIRECTORY: "./dev"
+  VAR_BACKEND: ${{ inputs.environment }}
+  TF_DIRECTORY: "./${{ inputs.environment }}"
 
 jobs:
   terraform:
     runs-on: runner_ecom_infra
+    environment: ${{ inputs.environment }}
     timeout-minutes: 90
     defaults:
       run:
@@ -44,6 +54,11 @@ jobs:
 
       - name: Checkout code
         uses: actions/checkout@v6
+
+      - name: Check environment folder exists
+        working-directory: .
+        run: |
+          test -d "${TF_DIRECTORY}" || { echo "Folder ${TF_DIRECTORY} not found - create it (copy dev) first"; exit 1; }
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v4
