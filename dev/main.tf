@@ -12,18 +12,22 @@ module "eks" {
   eks_addon_vpc_cni           = var.eks_addon_vpc_cni
   eks_addon_ebs_csi_driver    = var.eks_addon_ebs_csi_driver
   eks_addon_secrets_store_csi = var.eks_addon_secrets_store_csi
-  vpc_id                      = local.vpc_id
-  vpc_cidr                    = local.vpc_cidr
-  private_subnets             = local.private_subnets
-  private_subnet_cidrs        = local.private_subnet_cidrs
-  runner_security_group_id    = local.runner_sg_id
-  runner_role_name            = local.runner_role_name
-  lt_desired_size             = var.lt_desired_size
-  lt_max_size                 = var.lt_max_size
-  lt_min_size                 = var.lt_min_size
-  lt_instance_types           = var.lt_instance_types
-  lt_disk_size                = var.lt_disk_size
-  lt_key_name                 = var.lt_key_name
+
+  secrets_store_csi_sync_secret            = var.secrets_store_csi_sync_secret
+  secrets_store_csi_rotation_enabled       = var.secrets_store_csi_rotation_enabled
+  secrets_store_csi_rotation_poll_interval = var.secrets_store_csi_rotation_poll_interval
+  vpc_id                                   = local.vpc_id
+  vpc_cidr                                 = local.vpc_cidr
+  private_subnets                          = local.private_subnets
+  private_subnet_cidrs                     = local.private_subnet_cidrs
+  runner_security_group_id                 = local.runner_sg_id
+  runner_role_name                         = local.runner_role_name
+  lt_desired_size                          = var.lt_desired_size
+  lt_max_size                              = var.lt_max_size
+  lt_min_size                              = var.lt_min_size
+  lt_instance_types                        = var.lt_instance_types
+  lt_disk_size                             = var.lt_disk_size
+  lt_key_name                              = var.lt_key_name
 
   tags = {
     Environment = "ecom-${var.environment}"
@@ -150,26 +154,41 @@ module "istio_ingress" {
   source = "./istio_ingress"
 
   environment            = var.environment
+  aws_region             = var.aws_region
+  cluster_name           = module.eks.cluster_name
+  oidc_provider_arn      = module.eks.oidc_provider_arn
+  oidc_provider_url      = module.eks.oidc_provider_url
   private_subnet_ids     = local.private_subnets
   node_security_group_id = module.eks.node_security_group_id
   istiod_id              = module.istio.istiod_id
 
-  chart_repository   = var.istio_chart_repository
-  istio_version      = var.istio_version
-  gateways           = var.istio_gateways
-  replicas           = var.istio_gateway_replicas
-  resources          = var.istio_gateway_resources
-  service_port       = var.istio_gateway_service_port
-  target_port        = var.istio_gateway_target_port
-  health_check_port  = var.istio_gateway_health_check_port
-  health_check_path  = var.istio_gateway_health_check_path
-  tls_rsa_bits       = var.istio_gateway_tls_rsa_bits
-  tls_validity_hours = var.istio_gateway_tls_validity_hours
-  helm_wait          = var.istio_helm_wait
-  helm_timeout       = var.istio_helm_timeout
+  chart_repository  = var.istio_chart_repository
+  istio_version     = var.istio_version
+  gateways          = var.istio_gateways
+  replicas          = var.istio_gateway_replicas
+  resources         = var.istio_gateway_resources
+  service_port      = var.istio_gateway_service_port
+  target_port       = var.istio_gateway_target_port
+  health_check_port = var.istio_gateway_health_check_port
+  health_check_path = var.istio_gateway_health_check_path
+  helm_wait         = var.istio_helm_wait
+  helm_timeout      = var.istio_helm_timeout
 
-  # the load balancer controller must exist, or the gateway Services never get an NLB
-  depends_on = [module.lbcontroller]
+  # certificate from Secrets Manager, mounted through the Secrets Store CSI driver
+  tls_secret_name          = var.istio_gateway_tls_secret_name
+  tls_json_certificate_key = var.istio_gateway_tls_json_certificate_key
+  tls_json_private_key_key = var.istio_gateway_tls_json_private_key_key
+  tls_secret_suffix        = var.istio_gateway_tls_secret_suffix
+  tls_mount_path           = var.istio_gateway_tls_mount_path
+
+  tags = {
+    Environment = "ecom-${var.environment}"
+    Terraform   = "true"
+  }
+
+  # the load balancer controller must exist, or the gateway Services never get an NLB;
+  # module.eks carries the Secrets Store CSI add-on (with syncSecret) the gateway pods mount
+  depends_on = [module.lbcontroller, module.eks]
 }
 
 # Outbound internet from the pods through the NAT gateway (Stripe, Cognito token calls)

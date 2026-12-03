@@ -1,0 +1,6 @@
+apiVersion: v2
+name: spc
+description: SecretProviderClass that mounts a TLS certificate from Secrets Manager and syncs it to a Kubernetes TLS Secret
+type: application
+version: 0.1.0
+appVersion: "1.0"

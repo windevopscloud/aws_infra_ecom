@@ -1,0 +1,8 @@
+# All values are set from Terraform (dev.tfvars); nothing here is used as is
+name: ""
+namespace: ""
+region: ""
+secretName: ""
+certificateKey: ""
+privateKeyKey: ""
+k8sSecretName: ""

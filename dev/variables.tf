@@ -40,6 +40,18 @@ variable "eks_addon_secrets_store_csi" {
   type = string
 }
 
+variable "secrets_store_csi_sync_secret" {
+  type = bool
+}
+
+variable "secrets_store_csi_rotation_enabled" {
+  type = bool
+}
+
+variable "secrets_store_csi_rotation_poll_interval" {
+  type = string
+}
+
 variable "lt_desired_size" {
   type = number
 }
@@ -264,12 +276,29 @@ variable "istio_gateway_health_check_path" {
   type = string
 }
 
-variable "istio_gateway_tls_rsa_bits" {
-  type = number
+variable "istio_gateway_tls_secret_name" {
+  type        = string
+  description = "Secrets Manager secret holding the wildcard certificate (written by the import-acm-cert workflow)"
 }
 
-variable "istio_gateway_tls_validity_hours" {
-  type = number
+variable "istio_gateway_tls_json_certificate_key" {
+  type        = string
+  description = "JSON key of the certificate chain PEM inside that secret"
+}
+
+variable "istio_gateway_tls_json_private_key_key" {
+  type        = string
+  description = "JSON key of the private key PEM inside that secret"
+}
+
+variable "istio_gateway_tls_secret_suffix" {
+  type        = string
+  description = "Kubernetes TLS Secret name is <gateway key><suffix>; Istio Gateway objects use it as credentialName"
+}
+
+variable "istio_gateway_tls_mount_path" {
+  type        = string
+  description = "Where the CSI volume is mounted in the Istio ingress gateway pod (this mount triggers the Secret sync)"
 }
 
 # ---- Node egress ----

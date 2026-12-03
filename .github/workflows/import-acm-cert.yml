@@ -10,6 +10,10 @@ env:
   SSM_PREFIX: /ecom-dev/acm
   # extapi and intapi: API Gateway custom domains. authext and authint: Cognito custom domains (must be in us-east-1)
   CERT_NAMES: "extapi intapi authext authint"
+  # Same certificate for the Istio ingress gateways, via Secrets Manager (names must match dev.tfvars istio_gateway_tls_*)
+  TLS_SECRET_NAME: ecom/dev/wildcard-tls
+  TLS_JSON_CERTIFICATE_KEY: certificate
+  TLS_JSON_PRIVATE_KEY_KEY: private_key
 
 jobs:
   import:
@@ -70,3 +74,24 @@ jobs:
             aws ssm put-parameter --name "$PARAM" --value "$ARN" --type String --overwrite
             echo "${NAME}: ${ARN} -> ${PARAM}" >> "$GITHUB_STEP_SUMMARY"
           done
+
+          # Certificate for the Istio ingress gateways: JSON secret read by the Secrets Store CSI driver
+          printf '%s\n%s\n' "$WILD_CERT_PEM" "$WILD_CHAIN_PEM" > "$D/fullchain.pem"
+          printf '%s\n' "$WILD_KEY_PEM" > "$D/tls.key.pem"
+          if command -v jq >/dev/null 2>&1; then
+            jq -n --rawfile c "$D/fullchain.pem" --rawfile k "$D/tls.key.pem" \
+              --arg ck "$TLS_JSON_CERTIFICATE_KEY" --arg kk "$TLS_JSON_PRIVATE_KEY_KEY" \
+              '{($ck): $c, ($kk): $k}' > "$D/tls-secret.json"
+          else
+            python3 - "$D" "$TLS_JSON_CERTIFICATE_KEY" "$TLS_JSON_PRIVATE_KEY_KEY" <<'PY'
+          import json, sys
+          d, ck, kk = sys.argv[1:4]
+          json.dump({ck: open(d + "/fullchain.pem").read(), kk: open(d + "/tls.key.pem").read()}, open(d + "/tls-secret.json", "w"))
+          PY
+          fi
+          if aws secretsmanager describe-secret --secret-id "$TLS_SECRET_NAME" >/dev/null 2>&1; then
+            aws secretsmanager put-secret-value --secret-id "$TLS_SECRET_NAME" --secret-string "file://$D/tls-secret.json" >/dev/null
+          else
+            aws secretsmanager create-secret --name "$TLS_SECRET_NAME" --description "Wildcard certificate for the Istio ingress gateways" --secret-string "file://$D/tls-secret.json" >/dev/null
+          fi
+          echo "istio ingress gateway certificate -> secret ${TLS_SECRET_NAME}" >> "$GITHUB_STEP_SUMMARY"

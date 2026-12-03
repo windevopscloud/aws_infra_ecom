@@ -1,3 +1,14 @@
+data "aws_caller_identity" "current" {}
+
+# Fails at plan when the certificate secret does not exist yet (run the import-acm-cert workflow first)
+data "aws_secretsmanager_secret" "tls" {
+  name = var.tls_secret_name
+}
+
+locals {
+  oidc_host = replace(var.oidc_provider_url, "https://", "")
+}
+
 resource "kubernetes_namespace_v1" "gw" {
   for_each = var.gateways
 
@@ -7,42 +18,75 @@ resource "kubernetes_namespace_v1" "gw" {
   }
 }
 
-# Dev certificate (self-signed), terminated at the gateway. Replace with a real certificate later.
-resource "tls_private_key" "gw" {
-  for_each  = var.gateways
-  algorithm = "RSA"
-  rsa_bits  = var.tls_rsa_bits
-}
-
-resource "tls_self_signed_cert" "gw" {
-  for_each              = var.gateways
-  private_key_pem       = tls_private_key.gw[each.key].private_key_pem
-  dns_names             = [each.value.host]
-  validity_period_hours = var.tls_validity_hours
-  allowed_uses          = ["key_encipherment", "digital_signature", "server_auth"]
-
-  subject {
-    common_name = each.value.host
-  }
-}
-
-resource "kubernetes_secret_v1" "gw_tls" {
+# One role per Istio ingress gateway: it may read only the wildcard certificate secret
+data "aws_iam_policy_document" "gw_trust" {
   for_each = var.gateways
 
-  metadata {
-    name      = "${each.key}-tls"
-    namespace = kubernetes_namespace_v1.gw[each.key].metadata[0].name
-  }
-
-  type = "kubernetes.io/tls"
-
-  data = {
-    "tls.crt" = tls_self_signed_cert.gw[each.key].cert_pem
-    "tls.key" = tls_private_key.gw[each.key].private_key_pem
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [var.oidc_provider_arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_host}:sub"
+      values   = ["system:serviceaccount:${each.value.namespace}:${each.value.release_name}"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "${local.oidc_host}:aud"
+      values   = ["sts.amazonaws.com"]
+    }
   }
 }
 
-# The NLB is created by the AWS Load Balancer Controller from the Service annotations
+resource "aws_iam_role" "gw" {
+  for_each = var.gateways
+
+  name               = "${var.cluster_name}-${each.value.release_name}-tls-role"
+  assume_role_policy = data.aws_iam_policy_document.gw_trust[each.key].json
+  tags               = var.tags
+}
+
+resource "aws_iam_role_policy" "gw_secret" {
+  for_each = var.gateways
+
+  name = "read-tls-secret"
+  role = aws_iam_role.gw[each.key].id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect   = "Allow"
+      Action   = ["secretsmanager:GetSecretValue", "secretsmanager:DescribeSecret"]
+      Resource = data.aws_secretsmanager_secret.tls.arn
+    }]
+  })
+}
+
+# SecretProviderClass through a local Helm chart, so no CRD has to exist at plan time (same approach as the Karpenter nodepools)
+resource "helm_release" "spc" {
+  for_each = var.gateways
+
+  name      = "${each.value.release_name}-spc"
+  namespace = kubernetes_namespace_v1.gw[each.key].metadata[0].name
+  chart     = "${path.module}/charts/spc"
+  wait      = true
+  timeout   = var.helm_timeout
+
+  values = [yamlencode({
+    name           = "${each.value.release_name}-tls"
+    namespace      = each.value.namespace
+    region         = var.aws_region
+    secretName     = var.tls_secret_name
+    certificateKey = var.tls_json_certificate_key
+    privateKeyKey  = var.tls_json_private_key_key
+    k8sSecretName  = "${each.key}${var.tls_secret_suffix}"
+  })]
+}
+
+# The NLB is created by the AWS Load Balancer Controller from the Service annotations.
+# The pod mounts the CSI volume: that mount creates the Kubernetes TLS Secret <key><suffix> and keeps it in step with Secrets Manager
 resource "helm_release" "gw" {
   for_each   = var.gateways
   name       = each.value.release_name
@@ -57,6 +101,24 @@ resource "helm_release" "gw" {
     autoscaling  = { enabled = false }
     replicaCount = var.replicas
     resources    = var.resources
+    serviceAccount = {
+      create      = true
+      name        = each.value.release_name
+      annotations = { "eks.amazonaws.com/role-arn" = aws_iam_role.gw[each.key].arn }
+    }
+    volumes = [{
+      name = "tls-csi"
+      csi = {
+        driver           = "secrets-store.csi.k8s.io"
+        readOnly         = true
+        volumeAttributes = { secretProviderClass = "${each.value.release_name}-tls" }
+      }
+    }]
+    volumeMounts = [{
+      name      = "tls-csi"
+      mountPath = var.tls_mount_path
+      readOnly  = true
+    }]
     service = {
       type = "LoadBalancer"
       annotations = {
@@ -74,10 +136,10 @@ resource "helm_release" "gw" {
     }
   })]
 
-  depends_on = [kubernetes_secret_v1.gw_tls]
+  depends_on = [helm_release.spc, aws_iam_role_policy.gw_secret]
 }
 
-# NLB traffic and health checks reach the gateway pods from the private subnets
+# NLB traffic and health checks reach the Istio ingress gateway pods from the private subnets
 data "aws_subnet" "private" {
   for_each = toset(var.private_subnet_ids)
   id       = each.value
@@ -92,5 +154,5 @@ resource "aws_security_group_rule" "nlb_to_gateway" {
   to_port           = tonumber(each.value)
   cidr_blocks       = [for s in data.aws_subnet.private : s.cidr_block]
   security_group_id = var.node_security_group_id
-  description       = "NLB traffic and health check to the Istio gateway pods"
+  description       = "NLB traffic and health check to the Istio ingress gateway pods"
 }

@@ -34,6 +34,21 @@ variable "eks_addon_secrets_store_csi" {
   type = string
 }
 
+variable "secrets_store_csi_sync_secret" {
+  type        = bool
+  description = "Allow SecretProviderClass objects to create Kubernetes Secrets"
+}
+
+variable "secrets_store_csi_rotation_enabled" {
+  type        = bool
+  description = "Refresh mounted secrets and synced Kubernetes Secrets after the source changes"
+}
+
+variable "secrets_store_csi_rotation_poll_interval" {
+  type        = string
+  description = "How often the driver checks for changes, for example 15s"
+}
+
 variable "vpc_id" {
   type = string
 }

@@ -3,5 +3,6 @@ output "gateway_namespaces" {
 }
 
 output "tls_secret_names" {
-  value = { for k, v in kubernetes_secret_v1.gw_tls : k => v.metadata[0].name }
+  description = "Kubernetes TLS Secret per Istio ingress gateway (credentialName for Istio Gateway objects)"
+  value       = { for k, v in var.gateways : k => "${k}${var.tls_secret_suffix}" }
 }

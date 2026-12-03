@@ -11,6 +11,10 @@ eks_addon_vpc_cni           = "v1.23.3-eksbuild.2"
 eks_addon_ebs_csi_driver    = "v1.69.0-eksbuild.1"
 eks_addon_secrets_store_csi = "v3.2.0-eksbuild.1"
 
+secrets_store_csi_sync_secret            = true
+secrets_store_csi_rotation_enabled       = true
+secrets_store_csi_rotation_poll_interval = "15s"
+
 # system node group (Karpenter adds the rest later)
 lt_desired_size   = 3
 lt_max_size       = 3
@@ -92,7 +96,7 @@ istio_resources = {
   limits   = { memory = "1Gi" }
 }
 
-# One internal NLB and gateway per entry; the hosts go into the gateway certificate
+# One internal NLB and Istio ingress gateway per entry; the certificate is the wildcard from Secrets Manager
 istio_gateways = {
   ext = {
     namespace    = "istio-ingress-ext"
@@ -107,13 +111,16 @@ istio_gateways = {
     nlb_name     = "dev-ecom-int-nlb"
   }
 }
-istio_gateway_replicas           = 1
-istio_gateway_service_port       = 443
-istio_gateway_target_port        = 8443
-istio_gateway_health_check_port  = 15021
-istio_gateway_health_check_path  = "/healthz/ready"
-istio_gateway_tls_rsa_bits       = 2048
-istio_gateway_tls_validity_hours = 8760
+istio_gateway_replicas                 = 1
+istio_gateway_service_port             = 443
+istio_gateway_target_port              = 8443
+istio_gateway_health_check_port        = 15021
+istio_gateway_health_check_path        = "/healthz/ready"
+istio_gateway_tls_secret_name          = "ecom/dev/wildcard-tls" # created by import-acm-cert (TLS_SECRET_NAME there must match)
+istio_gateway_tls_json_certificate_key = "certificate"
+istio_gateway_tls_json_private_key_key = "private_key"
+istio_gateway_tls_secret_suffix        = "-tls"
+istio_gateway_tls_mount_path           = "/etc/istio/tls"
 istio_gateway_resources = {
   requests = { cpu = "100m", memory = "128Mi" }
   limits   = { cpu = "1", memory = "512Mi" }
@@ -199,7 +206,7 @@ apigw_stage_name                  = "live"
 apigw_security_policy             = "SecurityPolicy_TLS13_1_2_2021_06"
 apigw_endpoint_access_mode        = "BASIC"
 apigw_private_api_ip_address_type = "dualstack"
-apigw_insecure_skip_verification  = true # the Istio ingress gateway certificate is self-signed in dev
+apigw_insecure_skip_verification  = false # the Istio ingress gateway now serves the real wildcard certificate
 apigw_nlb_wait_attempts           = 90
 apigw_nlb_wait_interval_seconds   = 10
 apigw_waf_managed_rule_group      = "AWSManagedRulesCommonRuleSet"

@@ -4,7 +4,7 @@ variable "node_security_group_id" { type = string }
 
 variable "istiod_id" {
   type        = string
-  description = "Not used directly: makes the gateways install after istiod"
+  description = "Not used directly: makes the Istio ingress gateways install after istiod"
 }
 
 variable "chart_repository" {
@@ -24,12 +24,12 @@ variable "gateways" {
     host         = string
     nlb_name     = string
   }))
-  description = "One internal NLB and one gateway deployment per key"
+  description = "One internal NLB and one Istio ingress gateway deployment per key"
 }
 
 variable "replicas" {
   type        = number
-  description = "Replicas per gateway"
+  description = "Replicas per Istio ingress gateway"
 }
 
 variable "resources" {
@@ -37,7 +37,7 @@ variable "resources" {
     requests = map(string)
     limits   = map(string)
   })
-  description = "Gateway pod CPU and memory requests and limits"
+  description = "Istio ingress gateway pod CPU and memory requests and limits"
 }
 
 variable "service_port" {
@@ -47,7 +47,7 @@ variable "service_port" {
 
 variable "target_port" {
   type        = number
-  description = "Port the gateway pod listens on for TLS traffic"
+  description = "Port the Istio ingress gateway pod listens on for TLS traffic"
 }
 
 variable "health_check_port" {
@@ -59,13 +59,50 @@ variable "health_check_path" {
   type = string
 }
 
-variable "tls_rsa_bits" {
-  type = number
+variable "tls_secret_name" {
+  type        = string
+  description = "Secrets Manager secret with the wildcard certificate (JSON)"
 }
 
-variable "tls_validity_hours" {
-  type        = number
-  description = "Validity of the self-signed gateway certificate"
+variable "tls_json_certificate_key" {
+  type        = string
+  description = "JSON key holding the certificate chain PEM"
+}
+
+variable "tls_json_private_key_key" {
+  type        = string
+  description = "JSON key holding the private key PEM"
+}
+
+variable "tls_secret_suffix" {
+  type        = string
+  description = "Kubernetes TLS Secret name is <gateway key><suffix>"
+}
+
+variable "tls_mount_path" {
+  type        = string
+  description = "Mount path of the CSI volume in the Istio ingress gateway pod"
+}
+
+variable "aws_region" {
+  type = string
+}
+
+variable "cluster_name" {
+  type = string
+}
+
+variable "oidc_provider_arn" {
+  type = string
+}
+
+variable "oidc_provider_url" {
+  type = string
+}
+
+variable "tags" {
+  type    = map(string)
+  default = {}
 }
 
 variable "helm_wait" {

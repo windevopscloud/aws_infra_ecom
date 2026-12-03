@@ -42,11 +42,15 @@ resource "aws_eks_addon" "secrets_store_csi_provider" {
   addon_name    = "aws-secrets-store-csi-driver-provider"
   addon_version = var.eks_addon_secrets_store_csi
 
-  # Refresh mounted secret files after Secrets Manager rotates them
+  # syncSecret: lets a SecretProviderClass create Kubernetes Secrets (the Istio ingress gateway certificate)
+  # rotation: refreshes mounted files and synced Secrets after Secrets Manager changes
   configuration_values = jsonencode({
     "secrets-store-csi-driver" = {
-      enableSecretRotation = true
-      rotationPollInterval = "15s"
+      syncSecret = {
+        enabled = var.secrets_store_csi_sync_secret
+      }
+      enableSecretRotation = var.secrets_store_csi_rotation_enabled
+      rotationPollInterval = var.secrets_store_csi_rotation_poll_interval
     }
   })
 
