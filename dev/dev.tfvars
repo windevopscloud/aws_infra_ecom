@@ -20,13 +20,13 @@ lt_disk_size      = 50
 lt_key_name       = null
 
 # Karpenter (nodes beyond the 3 system nodes)
-karpenter_namespace                            = "kube-system"
-karpenter_service_account_name                 = "karpenter"
-karpenter_chart_repository                     = "oci://public.ecr.aws/karpenter"
-karpenter_version                              = "1.14.0"
-karpenter_image_repository_name                = "karpenter"
-karpenter_image_tag                            = "1.14.0"
-karpenter_replicas                             = 1
+karpenter_namespace             = "kube-system"
+karpenter_service_account_name  = "karpenter"
+karpenter_chart_repository      = "oci://public.ecr.aws/karpenter"
+karpenter_version               = "1.14.0"
+karpenter_image_repository_name = "karpenter"
+karpenter_image_tag             = "1.14.0"
+karpenter_replicas              = 1
 karpenter_controller_resources = {
   requests = { cpu = "100m", memory = "256Mi" }
   limits   = { memory = "512Mi" }
@@ -107,15 +107,100 @@ istio_gateways = {
     nlb_name     = "dev-ecom-int-nlb"
   }
 }
-istio_gateway_replicas          = 1
-istio_gateway_service_port      = 443
-istio_gateway_target_port       = 8443
-istio_gateway_health_check_port = 15021
-istio_gateway_health_check_path = "/healthz/ready"
-istio_gateway_tls_rsa_bits      = 2048
+istio_gateway_replicas           = 1
+istio_gateway_service_port       = 443
+istio_gateway_target_port        = 8443
+istio_gateway_health_check_port  = 15021
+istio_gateway_health_check_path  = "/healthz/ready"
+istio_gateway_tls_rsa_bits       = 2048
 istio_gateway_tls_validity_hours = 8760
 istio_gateway_resources = {
   requests = { cpu = "100m", memory = "128Mi" }
   limits   = { cpu = "1", memory = "512Mi" }
 }
+
+# Outbound from the pods (through the NAT gateway). Stripe calls need 443; narrow the CIDRs if you want to allow-list
+node_egress_rules = {
+  https_internet = {
+    protocol    = "tcp"
+    port        = 443
+    cidrs       = ["0.0.0.0/0"]
+    description = "HTTPS to the internet via the NAT gateway (Stripe, Cognito token calls)"
+  }
+}
+
+# Cognito. Certificates for the auth domains come from the import-acm-cert workflow (ARNs in SSM)
+cognito_ssm_prefix           = "/ecom-dev"
+cognito_secret_prefix        = "cognito/ecom-dev"
+cognito_test_password_length = 16
+cognito_pools = {
+  # shoppers: register themselves
+  customers = {
+    pool_name          = "ecom-customers-dev"
+    resource_server_id = "ext-api"
+    scopes             = ["catalog.read", "cart.write", "order.write", "payment.write", "delivery.read"]
+    self_signup        = true
+    auth_domain        = "authext-ecom.windevopscloud.com"
+    auth_cert_ssm      = "/ecom-dev/acm/authext-cert-arn"
+    web_client = {
+      name          = "web-customers"
+      scopes        = ["catalog.read", "cart.write", "order.write", "payment.write", "delivery.read"]
+      callback_urls = ["https://ecom.windevopscloud.com/callback"]
+      logout_urls   = ["https://ecom.windevopscloud.com/"]
+      token_minutes = 60
+    }
+    test_users = ["customer1@example.com"]
+  }
+
+  # backoffice staff: created by an admin
+  staff = {
+    pool_name          = "ecom-staff-dev"
+    resource_server_id = "int-api"
+    scopes             = ["backoffice.write", "inventory.write", "order.write", "delivery.write", "driver.write", "notification.write"]
+    self_signup        = false
+    auth_domain        = "authint-ecom.windevopscloud.com"
+    auth_cert_ssm      = "/ecom-dev/acm/authint-cert-arn"
+    web_client = {
+      name          = "web-staff"
+      scopes        = ["backoffice.write", "inventory.write", "order.write", "delivery.write", "driver.write", "notification.write"]
+      callback_urls = ["https://admin-ecom.windevopscloud.com/callback"]
+      logout_urls   = ["https://admin-ecom.windevopscloud.com/"]
+      token_minutes = 60
+    }
+    test_users = ["staff1"]
+  }
+}
+
+# API Gateways (keys match istio_gateways: ext = public extapi-ecom, int = private intapi-ecom)
+apigw_apis = {
+  ext = {
+    pool           = "customers"
+    cert_ssm       = "/ecom-dev/acm/extapi-cert-arn"
+    private        = false
+    routes         = { catalog = "catalog.read", cart = "cart.write", order = "order.write", payment = "payment.write", delivery = "delivery.read" }
+    open_routes    = ["stripe"] # POST /webhooks/stripe, no Cognito: the payment service checks the Stripe signature
+    waf_rate_limit = 1000
+    rate           = 50
+    burst          = 100
+  }
+  int = {
+    pool        = "staff"
+    cert_ssm    = "/ecom-dev/acm/intapi-cert-arn"
+    private     = true
+    routes      = { backoffice = "backoffice.write", inventory = "inventory.write", order = "order.write", delivery = "delivery.write", driver = "driver.write", notification = "notification.write" }
+    open_routes = []
+    rate        = 50
+    burst       = 100
+  }
+}
+apigw_api_base_path               = "api"
+apigw_open_base_path              = "webhooks"
+apigw_stage_name                  = "live"
+apigw_security_policy             = "SecurityPolicy_TLS13_1_2_2021_06"
+apigw_endpoint_access_mode        = "BASIC"
+apigw_private_api_ip_address_type = "dualstack"
+apigw_insecure_skip_verification  = true # the Istio ingress gateway certificate is self-signed in dev
+apigw_nlb_wait_attempts           = 90
+apigw_nlb_wait_interval_seconds   = 10
+apigw_waf_managed_rule_group      = "AWSManagedRulesCommonRuleSet"
 

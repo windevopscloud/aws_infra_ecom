@@ -272,3 +272,100 @@ variable "istio_gateway_tls_validity_hours" {
   type = number
 }
 
+# ---- Node egress ----
+variable "node_egress_rules" {
+  type = map(object({
+    protocol    = string
+    port        = number
+    cidrs       = list(string)
+    description = string
+  }))
+}
+
+# ---- Cognito ----
+variable "cognito_ssm_prefix" {
+  type = string
+}
+
+variable "cognito_secret_prefix" {
+  type = string
+}
+
+variable "cognito_test_password_length" {
+  type = number
+}
+
+variable "cognito_pools" {
+  type = map(object({
+    pool_name          = string
+    resource_server_id = string
+    scopes             = list(string)
+    self_signup        = bool
+    auth_domain        = string
+    auth_cert_ssm      = string
+    web_client = object({
+      name          = string
+      scopes        = list(string)
+      callback_urls = list(string)
+      logout_urls   = list(string)
+      token_minutes = number
+    })
+    test_users = list(string)
+  }))
+}
+
+# ---- API Gateway ----
+variable "apigw_apis" {
+  type = map(object({
+    pool           = string
+    cert_ssm       = string
+    private        = bool
+    routes         = map(string)
+    open_routes    = list(string)
+    waf_rate_limit = optional(number)
+    rate           = number
+    burst          = number
+  }))
+  description = "Keys must match the keys of istio_gateways: the host and the NLB name are taken from there"
+}
+
+variable "apigw_api_base_path" {
+  type = string
+}
+
+variable "apigw_open_base_path" {
+  type = string
+}
+
+variable "apigw_stage_name" {
+  type = string
+}
+
+variable "apigw_security_policy" {
+  type = string
+}
+
+variable "apigw_endpoint_access_mode" {
+  type = string
+}
+
+variable "apigw_private_api_ip_address_type" {
+  type = string
+}
+
+variable "apigw_insecure_skip_verification" {
+  type = bool
+}
+
+variable "apigw_nlb_wait_attempts" {
+  type = number
+}
+
+variable "apigw_nlb_wait_interval_seconds" {
+  type = number
+}
+
+variable "apigw_waf_managed_rule_group" {
+  type = string
+}
+

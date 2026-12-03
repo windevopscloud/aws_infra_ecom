@@ -80,13 +80,13 @@ variable "node_volume_size" {
 
 variable "nodepools" {
   type = map(object({
-    capacity_types      = list(string)
-    instance_types      = list(string)
-    cpu_limit           = number
+    capacity_types       = list(string)
+    instance_types       = list(string)
+    cpu_limit            = number
     consolidation_policy = string
-    consolidate_after   = string
-    expire_after        = string
-    labels              = optional(map(string), {})
+    consolidate_after    = string
+    expire_after         = string
+    labels               = optional(map(string), {})
     taints = optional(list(object({
       key    = string
       value  = string

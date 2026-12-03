@@ -172,3 +172,69 @@ module "istio_ingress" {
   depends_on = [module.lbcontroller]
 }
 
+# Outbound internet from the pods through the NAT gateway (Stripe, Cognito token calls)
+module "egress" {
+  source = "./egress"
+
+  node_security_group_id = module.eks.node_security_group_id
+  rules                  = var.node_egress_rules
+}
+
+# Customer and staff user pools
+module "cognito" {
+  source = "./cognito"
+
+  environment          = var.environment
+  aws_region           = var.aws_region
+  ssm_prefix           = var.cognito_ssm_prefix
+  secret_prefix        = var.cognito_secret_prefix
+  test_password_length = var.cognito_test_password_length
+  pools                = var.cognito_pools
+
+  tags = {
+    Environment = "ecom-${var.environment}"
+    Terraform   = "true"
+  }
+}
+
+locals {
+  # host and NLB name come from the Istio ingress gateway entry with the same key (ext, int)
+  apigw_apis = {
+    for k, a in var.apigw_apis : k => merge(a, {
+      host     = var.istio_gateways[k].host
+      nlb_name = var.istio_gateways[k].nlb_name
+    })
+  }
+}
+
+# Public (extapi-ecom) and private (intapi-ecom) API Gateways in front of the Istio ingress gateway NLBs
+module "apigw" {
+  source = "./apigw"
+
+  environment         = var.environment
+  vpc_id              = local.vpc_id
+  private_subnet_ids  = local.private_subnets
+  pool_arns           = module.cognito.pool_arns
+  resource_server_ids = module.cognito.resource_server_ids
+  apis                = local.apigw_apis
+
+  api_base_path               = var.apigw_api_base_path
+  open_base_path              = var.apigw_open_base_path
+  stage_name                  = var.apigw_stage_name
+  security_policy             = var.apigw_security_policy
+  endpoint_access_mode        = var.apigw_endpoint_access_mode
+  private_api_ip_address_type = var.apigw_private_api_ip_address_type
+  insecure_skip_verification  = var.apigw_insecure_skip_verification
+  nlb_wait_attempts           = var.apigw_nlb_wait_attempts
+  nlb_wait_interval_seconds   = var.apigw_nlb_wait_interval_seconds
+  waf_managed_rule_group      = var.apigw_waf_managed_rule_group
+
+  tags = {
+    Environment = "ecom-${var.environment}"
+    Terraform   = "true"
+  }
+
+  # the NLBs only exist once the Istio ingress gateway Services are created
+  depends_on = [module.istio_ingress]
+}
+
