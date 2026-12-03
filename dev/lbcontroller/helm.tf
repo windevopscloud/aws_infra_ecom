@@ -12,27 +12,26 @@ resource "aws_ec2_tag" "internal_elb" {
 
 resource "helm_release" "lbc" {
   name       = "aws-load-balancer-controller"
-  namespace  = "kube-system"
-  repository = "https://aws.github.io/eks-charts"
+  namespace  = var.namespace
+  repository = var.chart_repository
   chart      = "aws-load-balancer-controller"
   version    = var.chart_version
   wait       = true
-  timeout    = 600
+  timeout    = var.helm_timeout
 
   set = [
     { name = "clusterName", value = var.cluster_name },
     { name = "region", value = var.aws_region },
     { name = "vpcId", value = var.vpc_id },
-    { name = "replicaCount", value = "1" },
-    { name = "image.repository", value = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/aws-load-balancer-controller" },
+    { name = "replicaCount", value = tostring(var.replicas) },
+    { name = "image.repository", value = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.image_repository_name}" },
     { name = "image.tag", value = var.image_tag },
     { name = "serviceAccount.create", value = "true" },
-    { name = "serviceAccount.name", value = "aws-load-balancer-controller" },
+    { name = "serviceAccount.name", value = var.service_account_name },
     { name = "serviceAccount.annotations.eks\\.amazonaws\\.com/role-arn", value = aws_iam_role.lbc.arn },
-    # no VPC endpoint for these APIs, and they are not used here
-    { name = "enableShield", value = "false" },
-    { name = "enableWaf", value = "false" },
-    { name = "enableWafv2", value = "false" },
+    { name = "enableShield", value = tostring(var.enable_shield) },
+    { name = "enableWaf", value = tostring(var.enable_waf) },
+    { name = "enableWafv2", value = tostring(var.enable_wafv2) },
   ]
 
   depends_on = [aws_iam_role_policy_attachment.lbc, aws_ec2_tag.internal_elb]

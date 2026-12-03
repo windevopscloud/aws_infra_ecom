@@ -51,7 +51,7 @@ module "tools" {
   }
 }
 
-# Nodes beyond the 3 managed ones: general (spot first) and stable (on-demand, tainted) pools
+# Nodes beyond the 3 managed ones: pools are defined in var.karpenter_nodepools (general, stable)
 module "karpenter" {
   source = "./karpenter"
 
@@ -66,16 +66,20 @@ module "karpenter" {
   node_security_group_id = module.eks.node_security_group_id
   subnet_ids             = local.private_subnets
 
-  karpenter_version      = var.karpenter_version
-  karpenter_image_tag    = var.karpenter_image_tag
-  general_capacity_types = var.karpenter_general_capacity_types
-  general_instance_types = var.karpenter_general_instance_types
-  general_cpu_limit      = var.karpenter_general_cpu_limit
-  stable_capacity_types  = var.karpenter_stable_capacity_types
-  stable_instance_types  = var.karpenter_stable_instance_types
-  stable_cpu_limit       = var.karpenter_stable_cpu_limit
-  consolidate_after      = var.karpenter_consolidate_after
-  node_volume_size       = var.karpenter_node_volume_size
+  namespace                            = var.karpenter_namespace
+  service_account_name                 = var.karpenter_service_account_name
+  chart_repository                     = var.karpenter_chart_repository
+  karpenter_version                    = var.karpenter_version
+  karpenter_image_repository_name      = var.karpenter_image_repository_name
+  karpenter_image_tag                  = var.karpenter_image_tag
+  replicas                             = var.karpenter_replicas
+  controller_resources                 = var.karpenter_controller_resources
+  isolated_vpc                         = var.karpenter_isolated_vpc
+  helm_timeout                         = var.karpenter_helm_timeout
+  interruption_queue_retention_seconds = var.karpenter_interruption_queue_retention_seconds
+  ami_alias                            = var.karpenter_ami_alias
+  node_volume_size                     = var.karpenter_node_volume_size
+  nodepools                            = var.karpenter_nodepools
 
   tags = {
     Environment = "ecom-${var.environment}"
@@ -97,8 +101,18 @@ module "lbcontroller" {
   oidc_provider_url  = module.eks.oidc_provider_url
   vpc_id             = local.vpc_id
   private_subnet_ids = local.private_subnets
-  chart_version      = var.lbc_chart_version
-  image_tag          = var.lbc_image_tag
+
+  namespace             = var.lbc_namespace
+  service_account_name  = var.lbc_service_account_name
+  chart_repository      = var.lbc_chart_repository
+  chart_version         = var.lbc_chart_version
+  image_repository_name = var.lbc_image_repository_name
+  image_tag             = var.lbc_image_tag
+  replicas              = var.lbc_replicas
+  enable_shield         = var.lbc_enable_shield
+  enable_waf            = var.lbc_enable_waf
+  enable_wafv2          = var.lbc_enable_wafv2
+  helm_timeout          = var.lbc_helm_timeout
 
   tags = {
     Environment = "ecom-${var.environment}"

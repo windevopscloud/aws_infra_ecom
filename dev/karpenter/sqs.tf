@@ -2,7 +2,7 @@
 # Karpenter reads it and drains the node before AWS takes it.
 resource "aws_sqs_queue" "interruption" {
   name                      = var.cluster_name
-  message_retention_seconds = 300
+  message_retention_seconds = var.interruption_queue_retention_seconds
   sqs_managed_sse_enabled   = true
 
   tags = var.tags

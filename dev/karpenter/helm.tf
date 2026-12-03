@@ -1,53 +1,49 @@
 # CRDs come from their own chart so their lifecycle is separate from the controller
 resource "helm_release" "crd" {
   name       = "karpenter-crd"
-  namespace  = "kube-system"
-  repository = "oci://public.ecr.aws/karpenter"
+  namespace  = var.namespace
+  repository = var.chart_repository
   chart      = "karpenter-crd"
   version    = var.karpenter_version
   wait       = true
-  timeout    = 600
+  timeout    = var.helm_timeout
 }
 
 # The chart default keeps the controller off nodes that Karpenter created,
-# so it always runs on the 3 managed nodes.
+# so it always runs on the managed nodes.
 resource "helm_release" "karpenter" {
   name       = "karpenter"
-  namespace  = "kube-system"
-  repository = "oci://public.ecr.aws/karpenter"
+  namespace  = var.namespace
+  repository = var.chart_repository
   chart      = "karpenter"
   version    = var.karpenter_version
   skip_crds  = true
   wait       = true
-  timeout    = 600
+  timeout    = var.helm_timeout
 
   values = [yamlencode({
-    replicas = 1
+    replicas = var.replicas
 
     serviceAccount = {
       create      = true
-      name        = "karpenter"
+      name        = var.service_account_name
       annotations = { "eks.amazonaws.com/role-arn" = aws_iam_role.controller.arn }
     }
 
     controller = {
       image = {
-        repository = "${local.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/karpenter"
+        repository = "${local.account_id}.dkr.ecr.${var.aws_region}.amazonaws.com/${var.karpenter_image_repository_name}"
         tag        = var.karpenter_image_tag
         digest     = ""
       }
-      resources = {
-        requests = { cpu = "100m", memory = "256Mi" }
-        limits   = { memory = "512Mi" }
-      }
+      resources = var.controller_resources
     }
 
     settings = {
       clusterName       = var.cluster_name
       clusterEndpoint   = var.cluster_endpoint
       interruptionQueue = aws_sqs_queue.interruption.name
-      # no VPC endpoint exists for the pricing API, so do not call it
-      isolatedVPC = true
+      isolatedVPC       = var.isolated_vpc
     }
   })]
 
@@ -59,63 +55,45 @@ resource "helm_release" "karpenter" {
   ]
 }
 
-# general: apps and other stateless pods. Spot is picked first; on-demand is the fallback.
-# No taint, so any pod without special settings lands here.
-resource "helm_release" "nodepool_general" {
-  name      = "karpenter-nodepool-general"
-  namespace = "kube-system"
+# One EC2NodeClass (how nodes are built) and NodePool (what and how many) per entry in var.nodepools,
+# shipped as a small local chart so no CRD has to exist at plan time.
+resource "helm_release" "nodepool" {
+  for_each = var.nodepools
+
+  name      = "karpenter-nodepool-${each.key}"
+  namespace = var.namespace
   chart     = "${path.module}/charts/nodepool"
   wait      = true # on destroy, waits for Karpenter to drain and terminate its nodes before the controller goes
-  timeout   = 900
+  timeout   = var.helm_timeout
 
   values = [yamlencode({
-    name                = "general"
-    amiAlias            = "al2023@latest"
+    name                = each.key
+    amiAlias            = var.ami_alias
     instanceProfile     = aws_iam_instance_profile.node.name
     subnetIds           = var.subnet_ids
     securityGroupIds    = [var.node_security_group_id]
-    instanceTypes       = var.general_instance_types
-    capacityTypes       = var.general_capacity_types
-    cpuLimit            = var.general_cpu_limit
-    consolidationPolicy = "WhenEmptyOrUnderutilized"
-    consolidateAfter    = var.consolidate_after
+    instanceTypes       = each.value.instance_types
+    capacityTypes       = each.value.capacity_types
+    cpuLimit            = each.value.cpu_limit
+    consolidationPolicy = each.value.consolidation_policy
+    consolidateAfter    = each.value.consolidate_after
     volumeSize          = var.node_volume_size
-    expireAfter         = "720h"
-    labels              = { "node-pool" = "general" }
-    taints              = []
-    tags                = merge(var.tags, { Name = "${var.cluster_name}-karpenter-general" })
+    expireAfter         = each.value.expire_after
+    labels              = each.value.labels
+    taints              = each.value.taints
+    tags                = merge(var.tags, { Name = "${var.cluster_name}-karpenter-${each.key}" })
   })]
 
   depends_on = [helm_release.karpenter]
 }
 
-# stable: Cassandra, Kafka, RabbitMQ, Redis, Prometheus, Grafana, Loki. On-demand only.
-# Tainted, so only pods that tolerate workload=stateful (and ask for node-pool=stable) land here.
-resource "helm_release" "nodepool_stable" {
-  name      = "karpenter-nodepool-stable"
-  namespace = "kube-system"
-  chart     = "${path.module}/charts/nodepool"
-  wait      = true
-  timeout   = 900
+# The two pools were separate resources before; keep their state
+moved {
+  from = helm_release.nodepool_general
+  to   = helm_release.nodepool["general"]
+}
 
-  values = [yamlencode({
-    name             = "stable"
-    amiAlias         = "al2023@latest"
-    instanceProfile  = aws_iam_instance_profile.node.name
-    subnetIds        = var.subnet_ids
-    securityGroupIds = [var.node_security_group_id]
-    instanceTypes    = var.stable_instance_types
-    capacityTypes    = var.stable_capacity_types
-    cpuLimit         = var.stable_cpu_limit
-    # only remove a node when nothing runs on it; never shuffle stateful pods to save money
-    consolidationPolicy = "WhenEmpty"
-    consolidateAfter    = var.consolidate_after
-    volumeSize          = var.node_volume_size
-    expireAfter         = "720h"
-    labels              = { "node-pool" = "stable" }
-    taints              = [{ key = "workload", value = "stateful", effect = "NoSchedule" }]
-    tags                = merge(var.tags, { Name = "${var.cluster_name}-karpenter-stable" })
-  })]
-
-  depends_on = [helm_release.karpenter]
+moved {
+  from = helm_release.nodepool_stable
+  to   = helm_release.nodepool["stable"]
 }

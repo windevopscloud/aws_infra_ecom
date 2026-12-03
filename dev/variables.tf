@@ -65,9 +65,26 @@ variable "lt_key_name" {
   default = null
 }
 
+# ---- Karpenter ----
+variable "karpenter_namespace" {
+  type = string
+}
+
+variable "karpenter_service_account_name" {
+  type = string
+}
+
+variable "karpenter_chart_repository" {
+  type = string
+}
+
 variable "karpenter_version" {
   type        = string
   description = "Karpenter Helm chart version (exact). 1.9 or later is needed for Kubernetes 1.35"
+}
+
+variable "karpenter_image_repository_name" {
+  type = string
 }
 
 variable "karpenter_image_tag" {
@@ -75,31 +92,30 @@ variable "karpenter_image_tag" {
   description = "Karpenter controller image tag mirrored into private ECR (mirror/images.json); keep equal to the chart version"
 }
 
-variable "karpenter_general_capacity_types" {
-  type = list(string)
-}
-
-variable "karpenter_general_instance_types" {
-  type = list(string)
-}
-
-variable "karpenter_general_cpu_limit" {
+variable "karpenter_replicas" {
   type = number
 }
 
-variable "karpenter_stable_capacity_types" {
-  type = list(string)
+variable "karpenter_controller_resources" {
+  type = object({
+    requests = map(string)
+    limits   = map(string)
+  })
 }
 
-variable "karpenter_stable_instance_types" {
-  type = list(string)
+variable "karpenter_isolated_vpc" {
+  type = bool
 }
 
-variable "karpenter_stable_cpu_limit" {
+variable "karpenter_helm_timeout" {
   type = number
 }
 
-variable "karpenter_consolidate_after" {
+variable "karpenter_interruption_queue_retention_seconds" {
+  type = number
+}
+
+variable "karpenter_ami_alias" {
   type = string
 }
 
@@ -107,12 +123,66 @@ variable "karpenter_node_volume_size" {
   type = number
 }
 
+variable "karpenter_nodepools" {
+  type = map(object({
+    capacity_types       = list(string)
+    instance_types       = list(string)
+    cpu_limit            = number
+    consolidation_policy = string
+    consolidate_after    = string
+    expire_after         = string
+    labels               = optional(map(string), {})
+    taints = optional(list(object({
+      key    = string
+      value  = string
+      effect = string
+    })), [])
+  }))
+}
+
+# ---- AWS Load Balancer Controller ----
+variable "lbc_namespace" {
+  type = string
+}
+
+variable "lbc_service_account_name" {
+  type = string
+}
+
+variable "lbc_chart_repository" {
+  type = string
+}
+
 variable "lbc_chart_version" {
   type        = string
   description = "aws-load-balancer-controller Helm chart version (exact)"
 }
 
+variable "lbc_image_repository_name" {
+  type = string
+}
+
 variable "lbc_image_tag" {
   type        = string
   description = "Controller image tag mirrored into private ECR (mirror/images.json)"
+}
+
+variable "lbc_replicas" {
+  type = number
+}
+
+variable "lbc_enable_shield" {
+  type = bool
+}
+
+variable "lbc_enable_waf" {
+  type = bool
+}
+
+variable "lbc_enable_wafv2" {
+  type = bool
+}
+
+variable "lbc_helm_timeout" {
+  type = number
 }

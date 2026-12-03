@@ -30,7 +30,7 @@ data "aws_iam_policy_document" "controller_assume" {
     condition {
       test     = "StringEquals"
       variable = "${local.oidc_host}:sub"
-      values   = ["system:serviceaccount:kube-system:karpenter"]
+      values   = ["system:serviceaccount:${var.namespace}:${var.service_account_name}"]
     }
     condition {
       test     = "StringEquals"

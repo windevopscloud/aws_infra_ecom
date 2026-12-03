@@ -10,9 +10,29 @@ variable "node_security_group_id" { type = string }
 variable "subnet_ids" { type = list(string) }
 variable "tags" { type = map(string) }
 
+variable "namespace" {
+  type        = string
+  description = "Namespace of the Karpenter controller and of the node pool releases"
+}
+
+variable "service_account_name" {
+  type        = string
+  description = "Controller service account; also used in the IAM trust policy"
+}
+
+variable "chart_repository" {
+  type        = string
+  description = "OCI repository of the karpenter and karpenter-crd charts"
+}
+
 variable "karpenter_version" {
   type        = string
   description = "Karpenter Helm chart version (exact). 1.9 or later is needed for Kubernetes 1.35"
+}
+
+variable "karpenter_image_repository_name" {
+  type        = string
+  description = "Name of the private ECR repository that holds the mirrored controller image"
 }
 
 variable "karpenter_image_tag" {
@@ -20,42 +40,58 @@ variable "karpenter_image_tag" {
   description = "Controller image tag mirrored into private ECR; keep equal to the chart version"
 }
 
-variable "general_capacity_types" {
-  type        = list(string)
-  description = "spot and/or on-demand for the general pool"
-}
-
-variable "general_instance_types" {
-  type        = list(string)
-  description = "general pool (spot first, on-demand fallback): many similar types so spot has more capacity pools to pick from"
-}
-
-variable "general_cpu_limit" {
+variable "replicas" {
   type        = number
-  description = "Total vCPU the general pool may add (stops runaway scale-up)"
+  description = "Controller replicas"
 }
 
-variable "stable_capacity_types" {
-  type        = list(string)
-  description = "capacity types for the stable pool (stateful workloads); keep [\"on-demand\"]"
+variable "controller_resources" {
+  type = object({
+    requests = map(string)
+    limits   = map(string)
+  })
+  description = "Controller CPU and memory requests and limits"
 }
 
-variable "stable_instance_types" {
-  type        = list(string)
-  description = "stable pool (on-demand only): stateful workloads"
+variable "isolated_vpc" {
+  type        = bool
+  description = "true when the pricing API cannot be reached (no VPC endpoint for it)"
 }
 
-variable "stable_cpu_limit" {
+variable "helm_timeout" {
   type        = number
-  description = "Total vCPU the stable pool may add"
+  description = "Seconds to wait for each Helm release"
 }
 
-variable "consolidate_after" {
+variable "interruption_queue_retention_seconds" {
+  type        = number
+  description = "How long an unread interruption message stays in the queue"
+}
+
+variable "ami_alias" {
   type        = string
-  description = "How long a node must be empty or under-used before Karpenter removes or replaces it"
+  description = "AMI alias for all node pools, for example al2023@latest"
 }
 
 variable "node_volume_size" {
   type        = number
   description = "Root disk size in GiB for Karpenter nodes"
+}
+
+variable "nodepools" {
+  type = map(object({
+    capacity_types      = list(string)
+    instance_types      = list(string)
+    cpu_limit           = number
+    consolidation_policy = string
+    consolidate_after   = string
+    expire_after        = string
+    labels              = optional(map(string), {})
+    taints = optional(list(object({
+      key    = string
+      value  = string
+      effect = string
+    })), [])
+  }))
+  description = "One NodePool and EC2NodeClass per key"
 }
