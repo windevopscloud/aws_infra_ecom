@@ -15,6 +15,6 @@ eks_addon_secrets_store_csi = "v3.2.0-eksbuild.1-csi-driver-provider"
 lt_desired_size   = 3
 lt_max_size       = 6
 lt_min_size       = 3
-lt_instance_types = ["m5.xlarge"]
+lt_instance_types = ["m5.large"]
 lt_disk_size      = 50
 lt_key_name       = null

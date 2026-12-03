@@ -10,7 +10,7 @@ variable "runner_role_name" { type = string }
 
 variable "instance_type" {
   type    = string
-  default = "t3.small"
+  default = "m5.large"
 }
 
 variable "tags" {
