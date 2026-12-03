@@ -1,0 +1,85 @@
+name: ecom-infra
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: "plan, apply or destroy"
+        required: true
+        default: "plan"
+        type: choice
+        options:
+          - plan
+          - apply
+          - destroy
+      confirm:
+        description: "Type the action again (apply or destroy) to confirm"
+        required: false
+        default: ""
+
+concurrency:
+  group: ecom-infra
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: "us-east-1"
+  VAR_BACKEND: dev
+  TF_DIRECTORY: "./dev"
+
+jobs:
+  terraform:
+    runs-on: runner_ecom_infra
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: ${{ env.TF_DIRECTORY }}
+        shell: bash
+    steps:
+      - name: Check confirmation
+        if: ${{ github.event.inputs.action != 'plan' && github.event.inputs.confirm != github.event.inputs.action }}
+        working-directory: .
+        run: |
+          echo "Type '${{ github.event.inputs.action }}' in the confirm box"
+          exit 1
+
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.0"
+          terraform_wrapper: false
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+
+      - name: Verify AWS CLI
+        run: aws sts get-caller-identity
+
+      - name: Terraform Init
+        run: terraform init -reconfigure -backend-config=${VAR_BACKEND}-backend.hcl -input=false
+
+      - name: Terraform Validate
+        run: terraform validate -no-color
+
+      - name: Terraform Format Check
+        continue-on-error: true
+        run: terraform fmt -check -recursive -diff
+
+      - name: Terraform Plan
+        if: ${{ github.event.inputs.action != 'destroy' }}
+        run: terraform plan -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -out=tfplan
+
+      - name: Terraform Apply
+        if: ${{ github.event.inputs.action == 'apply' }}
+        run: terraform apply -input=false -no-color tfplan
+
+      - name: Terraform Destroy
+        if: ${{ github.event.inputs.action == 'destroy' }}
+        run: terraform destroy -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -auto-approve

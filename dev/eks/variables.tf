@@ -1,0 +1,91 @@
+variable "environment" {
+  type = string
+}
+
+variable "aws_region" {
+  type = string
+}
+
+variable "eks_cluster_name" {
+  type = string
+}
+
+variable "eks_version" {
+  type = string
+}
+
+variable "eks_addon_coredns" {
+  type = string
+}
+
+variable "eks_addon_kube_proxy" {
+  type = string
+}
+
+variable "eks_addon_vpc_cni" {
+  type = string
+}
+
+variable "eks_addon_ebs_csi_driver" {
+  type = string
+}
+
+variable "eks_addon_secrets_store_csi" {
+  type = string
+}
+
+variable "vpc_id" {
+  type = string
+}
+
+variable "vpc_cidr" {
+  type = string
+}
+
+variable "private_subnets" {
+  type = list(string)
+}
+
+variable "private_subnet_cidrs" {
+  type = list(string)
+}
+
+variable "runner_security_group_id" {
+  type        = string
+  description = "Security group of the ecom runner EC2, allowed to reach the API server"
+}
+
+variable "runner_role_name" {
+  type        = string
+  description = "IAM role of the ecom runner EC2, gets cluster admin through an access entry"
+}
+
+variable "lt_desired_size" {
+  type = number
+}
+
+variable "lt_max_size" {
+  type = number
+}
+
+variable "lt_min_size" {
+  type = number
+}
+
+variable "lt_instance_types" {
+  type = list(string)
+}
+
+variable "lt_disk_size" {
+  type = number
+}
+
+variable "lt_key_name" {
+  type    = string
+  default = null
+}
+
+variable "tags" {
+  type    = map(string)
+  default = {}
+}

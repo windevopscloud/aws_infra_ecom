@@ -1,0 +1,66 @@
+name: mirror-images
+
+# One list of images in mirror/images.json (name, source, ECR repo, tag).
+# Add a line there for each new image, then run this workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "Image name from mirror/images.json, or leave empty to mirror all"
+        required: false
+        default: ""
+
+env:
+  AWS_REGION: us-east-1
+  AWS_DEFAULT_REGION: us-east-1
+
+jobs:
+  list:
+    runs-on: runner_ecom_infra
+    outputs:
+      matrix: ${{ steps.pick.outputs.matrix }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Pick images
+        id: pick
+        env:
+          ONLY: ${{ github.event.inputs.only }}
+        run: |
+          if [ -z "$ONLY" ]; then
+            M=$(jq -c '{include: .}' mirror/images.json)
+          else
+            M=$(jq -c --arg n "$ONLY" '{include: [.[] | select(.name == $n)]}' mirror/images.json)
+          fi
+          if [ "$(echo "$M" | jq '.include | length')" = "0" ]; then
+            echo "No image named '$ONLY' in mirror/images.json"; exit 1
+          fi
+          echo "matrix=$M" >> "$GITHUB_OUTPUT"
+
+  mirror:
+    needs: list
+    runs-on: runner_ecom_infra
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix: ${{ fromJson(needs.list.outputs.matrix) }}
+    steps:
+      - name: Copy ${{ matrix.name }} to private ECR
+        env:
+          SRC_IMAGE: ${{ matrix.src }}
+          REPO: ${{ matrix.repo }}
+          TAG: ${{ matrix.tag }}
+        run: |
+          ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+          REGISTRY="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com"
+          SRC="${SRC_IMAGE}:${TAG}"
+          DST="${REGISTRY}/${REPO}:${TAG}"
+
+          aws ecr get-login-password --region "$AWS_REGION" | \
+            docker login --username AWS --password-stdin "$REGISTRY"
+          docker pull --platform linux/amd64 "$SRC"
+          docker tag "$SRC" "$DST"
+          docker push "$DST"
+          docker logout "$REGISTRY" || true
+          echo "Mirrored ${DST}" >> "$GITHUB_STEP_SUMMARY"
