@@ -77,3 +77,45 @@ lbc_enable_shield         = false # no VPC endpoint for these APIs, and they are
 lbc_enable_waf            = false
 lbc_enable_wafv2          = false
 lbc_helm_timeout          = 600
+
+# Istio (images pilot and proxyv2 with this tag must be in ECR: mirror/images.json)
+istio_namespace           = "istio-system"
+istio_chart_repository    = "https://blob.istio.io/istio-release/charts"
+istio_version             = "1.31.4"
+istio_replicas            = 1
+istio_access_log_file     = "/dev/stdout"
+istio_access_log_encoding = "JSON"
+istio_helm_wait           = true
+istio_helm_timeout        = 600
+istio_resources = {
+  requests = { cpu = "100m", memory = "512Mi" }
+  limits   = { memory = "1Gi" }
+}
+
+# One internal NLB and gateway per entry; the hosts go into the gateway certificate
+istio_gateways = {
+  ext = {
+    namespace    = "istio-ingress-ext"
+    release_name = "ingress-ext"
+    host         = "extapi-ecom.windevopscloud.com"
+    nlb_name     = "dev-ecom-ext-nlb"
+  }
+  int = {
+    namespace    = "istio-ingress-int"
+    release_name = "ingress-int"
+    host         = "intapi-ecom.windevopscloud.com"
+    nlb_name     = "dev-ecom-int-nlb"
+  }
+}
+istio_gateway_replicas          = 1
+istio_gateway_service_port      = 443
+istio_gateway_target_port       = 8443
+istio_gateway_health_check_port = 15021
+istio_gateway_health_check_path = "/healthz/ready"
+istio_gateway_tls_rsa_bits      = 2048
+istio_gateway_tls_validity_hours = 8760
+istio_gateway_resources = {
+  requests = { cpu = "100m", memory = "128Mi" }
+  limits   = { cpu = "1", memory = "512Mi" }
+}
+

@@ -122,3 +122,53 @@ module "lbcontroller" {
   # nodes must exist to host the controller; its image must already be mirrored into ECR
   depends_on = [module.eks]
 }
+
+# Istio control plane. Istio is used for ingress only: no sidecars in the app namespaces
+module "istio" {
+  source = "./istio"
+
+  environment       = var.environment
+  aws_region        = var.aws_region
+  oidc_provider_arn = module.eks.oidc_provider_arn
+
+  namespace           = var.istio_namespace
+  chart_repository    = var.istio_chart_repository
+  istio_version       = var.istio_version
+  replicas            = var.istio_replicas
+  resources           = var.istio_resources
+  access_log_file     = var.istio_access_log_file
+  access_log_encoding = var.istio_access_log_encoding
+  helm_wait           = var.istio_helm_wait
+  helm_timeout        = var.istio_helm_timeout
+
+  # nodes must exist to host istiod; the pilot and proxyv2 images must already be mirrored into ECR
+  depends_on = [module.eks]
+}
+
+# Internal NLB (created by the load balancer controller) plus an Istio gateway for each entry in var.istio_gateways
+module "istio_ingress" {
+  source = "./istio_ingress"
+
+  environment            = var.environment
+  private_subnet_ids     = local.private_subnets
+  node_security_group_id = module.eks.node_security_group_id
+  istiod_id              = module.istio.istiod_id
+
+  chart_repository   = var.istio_chart_repository
+  istio_version      = var.istio_version
+  gateways           = var.istio_gateways
+  replicas           = var.istio_gateway_replicas
+  resources          = var.istio_gateway_resources
+  service_port       = var.istio_gateway_service_port
+  target_port        = var.istio_gateway_target_port
+  health_check_port  = var.istio_gateway_health_check_port
+  health_check_path  = var.istio_gateway_health_check_path
+  tls_rsa_bits       = var.istio_gateway_tls_rsa_bits
+  tls_validity_hours = var.istio_gateway_tls_validity_hours
+  helm_wait          = var.istio_helm_wait
+  helm_timeout       = var.istio_helm_timeout
+
+  # the load balancer controller must exist, or the gateway Services never get an NLB
+  depends_on = [module.lbcontroller]
+}
+

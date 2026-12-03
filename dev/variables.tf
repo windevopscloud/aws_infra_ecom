@@ -186,3 +186,89 @@ variable "lbc_enable_wafv2" {
 variable "lbc_helm_timeout" {
   type = number
 }
+
+# ---- Istio ----
+variable "istio_namespace" {
+  type = string
+}
+
+variable "istio_chart_repository" {
+  type = string
+}
+
+variable "istio_version" {
+  type        = string
+  description = "Istio chart version and image tag (exact); the pilot and proxyv2 images must be mirrored into ECR with this tag"
+}
+
+variable "istio_replicas" {
+  type = number
+}
+
+variable "istio_resources" {
+  type = object({
+    requests = map(string)
+    limits   = map(string)
+  })
+}
+
+variable "istio_access_log_file" {
+  type = string
+}
+
+variable "istio_access_log_encoding" {
+  type = string
+}
+
+variable "istio_helm_wait" {
+  type = bool
+}
+
+variable "istio_helm_timeout" {
+  type = number
+}
+
+variable "istio_gateways" {
+  type = map(object({
+    namespace    = string
+    release_name = string
+    host         = string
+    nlb_name     = string
+  }))
+}
+
+variable "istio_gateway_replicas" {
+  type = number
+}
+
+variable "istio_gateway_resources" {
+  type = object({
+    requests = map(string)
+    limits   = map(string)
+  })
+}
+
+variable "istio_gateway_service_port" {
+  type = number
+}
+
+variable "istio_gateway_target_port" {
+  type = number
+}
+
+variable "istio_gateway_health_check_port" {
+  type = number
+}
+
+variable "istio_gateway_health_check_path" {
+  type = string
+}
+
+variable "istio_gateway_tls_rsa_bits" {
+  type = number
+}
+
+variable "istio_gateway_tls_validity_hours" {
+  type = number
+}
+
