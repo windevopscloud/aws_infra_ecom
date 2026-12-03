@@ -211,3 +211,11 @@ apigw_nlb_wait_attempts           = 90
 apigw_nlb_wait_interval_seconds   = 10
 apigw_waf_managed_rule_group      = "AWSManagedRulesCommonRuleSet"
 
+# Istio Gateway objects and temporary fixed-response routes (remove an entry when the real service is deployed)
+istio_gateway_selector_label = "istio"
+istio_gateway_port_name      = "https"
+istio_gateway_tls_mode       = "SIMPLE"
+istio_smoke_routes = {
+  ext = [{ prefix = "/api/catalog", status = 200, body = "ext istio ok" }]
+  int = [{ prefix = "/api/order", status = 200, body = "int istio ok" }]
+}

@@ -257,3 +257,17 @@ module "apigw" {
   depends_on = [module.istio_ingress]
 }
 
+# Gateway objects and temporary smoke routes for the Istio ingress gateways
+module "istio_routes" {
+  source = "./istio_routes"
+
+  gateways           = var.istio_gateways
+  gateway_namespaces = module.istio_ingress.gateway_namespaces
+  tls_secret_names   = module.istio_ingress.tls_secret_names
+  selector_label     = var.istio_gateway_selector_label
+  target_port        = var.istio_gateway_target_port
+  port_name          = var.istio_gateway_port_name
+  tls_mode           = var.istio_gateway_tls_mode
+  smoke_routes       = var.istio_smoke_routes
+  helm_timeout       = var.istio_helm_timeout
+}

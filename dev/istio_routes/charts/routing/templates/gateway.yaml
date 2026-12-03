@@ -1,0 +1,18 @@
+apiVersion: networking.istio.io/v1
+kind: Gateway
+metadata:
+  name: {{ .Values.name }}
+  namespace: {{ .Values.namespace }}
+spec:
+  selector:
+    {{ .Values.selectorLabel }}: {{ .Values.selectorValue | quote }}
+  servers:
+    - port:
+        number: {{ .Values.port }}
+        name: {{ .Values.portName }}
+        protocol: HTTPS
+      hosts:
+        - {{ .Values.host | quote }}
+      tls:
+        mode: {{ .Values.tlsMode }}
+        credentialName: {{ .Values.credentialName }}

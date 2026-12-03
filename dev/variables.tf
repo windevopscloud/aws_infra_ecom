@@ -398,3 +398,22 @@ variable "apigw_waf_managed_rule_group" {
   type = string
 }
 
+variable "istio_gateway_selector_label" {
+  type = string
+}
+
+variable "istio_gateway_port_name" {
+  type = string
+}
+
+variable "istio_gateway_tls_mode" {
+  type = string
+}
+
+variable "istio_smoke_routes" {
+  type = map(list(object({
+    prefix = string
+    status = number
+    body   = string
+  })))
+}

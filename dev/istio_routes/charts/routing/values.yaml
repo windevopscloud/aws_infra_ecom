@@ -1,0 +1,11 @@
+# All values are set from Terraform (dev.tfvars)
+name: ""
+namespace: ""
+selectorLabel: ""
+selectorValue: ""
+host: ""
+port: 0
+portName: ""
+credentialName: ""
+tlsMode: ""
+smokeRoutes: []

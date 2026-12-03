@@ -1,0 +1,22 @@
+{{- if .Values.smokeRoutes }}
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ .Values.name }}-smoke
+  namespace: {{ .Values.namespace }}
+spec:
+  hosts:
+    - {{ .Values.host | quote }}
+  gateways:
+    - {{ .Values.name }}
+  http:
+    {{- range .Values.smokeRoutes }}
+    - match:
+        - uri:
+            prefix: {{ .prefix | quote }}
+      directResponse:
+        status: {{ .status }}
+        body:
+          string: {{ .body | quote }}
+    {{- end }}
+{{- end }}
