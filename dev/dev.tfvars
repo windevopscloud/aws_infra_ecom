@@ -32,3 +32,7 @@ karpenter_stable_instance_types  = ["m5.large", "m4.large"]
 karpenter_stable_cpu_limit       = 2
 karpenter_consolidate_after      = "5m"
 karpenter_node_volume_size       = 20
+
+# AWS Load Balancer Controller (image tag must match mirror/images.json)
+lbc_chart_version = "1.14.0"
+lbc_image_tag     = "v2.14.1"

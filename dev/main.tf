@@ -85,3 +85,26 @@ module "karpenter" {
   # nodes must exist to host the controller; the karpenter image must already be mirrored into ECR
   depends_on = [module.eks]
 }
+
+# Creates AWS load balancers (NLB/ALB) from Service and Ingress objects
+module "lbcontroller" {
+  source = "./lbcontroller"
+
+  environment        = var.environment
+  aws_region         = var.aws_region
+  cluster_name       = module.eks.cluster_name
+  oidc_provider_arn  = module.eks.oidc_provider_arn
+  oidc_provider_url  = module.eks.oidc_provider_url
+  vpc_id             = local.vpc_id
+  private_subnet_ids = local.private_subnets
+  chart_version      = var.lbc_chart_version
+  image_tag          = var.lbc_image_tag
+
+  tags = {
+    Environment = "ecom-${var.environment}"
+    Terraform   = "true"
+  }
+
+  # nodes must exist to host the controller; its image must already be mirrored into ECR
+  depends_on = [module.eks]
+}

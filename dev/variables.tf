@@ -106,3 +106,13 @@ variable "karpenter_consolidate_after" {
 variable "karpenter_node_volume_size" {
   type = number
 }
+
+variable "lbc_chart_version" {
+  type        = string
+  description = "aws-load-balancer-controller Helm chart version (exact)"
+}
+
+variable "lbc_image_tag" {
+  type        = string
+  description = "Controller image tag mirrored into private ECR (mirror/images.json)"
+}
