@@ -254,7 +254,7 @@ kafka_cluster = {
   roles                = ["controller", "broker"]
   node_selector        = { "eks.amazonaws.com/nodegroup" = "ecom-eks-cluster-nodegroup" } # check: kubectl get nodes -L eks.amazonaws.com/nodegroup
   spread_topology_key  = "kubernetes.io/hostname"
-  storage_size         = "10Gi"
+  storage_size         = "20Gi"
   storage_delete_claim = true # dev: volumes are removed with the cluster
   resources = {
     requests = { cpu = "250m", memory = "1Gi" }
