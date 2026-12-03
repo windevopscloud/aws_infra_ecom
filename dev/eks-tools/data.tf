@@ -1,13 +1,14 @@
 data "aws_caller_identity" "current" {}
 
-# Same pre-baked tools AMI (kubectl, helm, aws cli, istioctl...) that infra_aws uses; AMIs are per account
+# Custom tools AMI (kubectl, helm, eksctl, psql, docker...) built by the build-ami job of the ecom-infra workflow
+# from ./packer. Same rule as infra_aws: the job builds it when the packer folder changed or no AMI exists yet.
 data "aws_ami" "tools" {
   most_recent = true
   owners      = ["self"]
 
   filter {
     name   = "name"
-    values = ["eks-tools-ami-*"]
+    values = ["ecom-eks-tools-ami-*"]
   }
 
   filter {
