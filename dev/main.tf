@@ -71,6 +71,7 @@ module "karpenter" {
   general_capacity_types = var.karpenter_general_capacity_types
   general_instance_types = var.karpenter_general_instance_types
   general_cpu_limit      = var.karpenter_general_cpu_limit
+  stable_capacity_types  = var.karpenter_stable_capacity_types
   stable_instance_types  = var.karpenter_stable_instance_types
   stable_cpu_limit       = var.karpenter_stable_cpu_limit
   consolidate_after      = var.karpenter_consolidate_after

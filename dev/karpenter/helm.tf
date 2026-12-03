@@ -105,7 +105,7 @@ resource "helm_release" "nodepool_stable" {
     subnetIds        = var.subnet_ids
     securityGroupIds = [var.node_security_group_id]
     instanceTypes    = var.stable_instance_types
-    capacityTypes    = ["on-demand"]
+    capacityTypes    = var.stable_capacity_types
     cpuLimit         = var.stable_cpu_limit
     # only remove a node when nothing runs on it; never shuffle stateful pods to save money
     consolidationPolicy = "WhenEmpty"

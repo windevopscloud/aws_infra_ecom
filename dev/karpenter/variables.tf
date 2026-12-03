@@ -35,6 +35,11 @@ variable "general_cpu_limit" {
   description = "Total vCPU the general pool may add (stops runaway scale-up)"
 }
 
+variable "stable_capacity_types" {
+  type        = list(string)
+  description = "capacity types for the stable pool (stateful workloads); keep [\"on-demand\"]"
+}
+
 variable "stable_instance_types" {
   type        = list(string)
   description = "stable pool (on-demand only): stateful workloads"

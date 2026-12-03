@@ -27,6 +27,7 @@ karpenter_image_tag = "1.14.0"
 karpenter_general_capacity_types = ["spot", "on-demand"] # set ["on-demand"] if the sandbox refuses spot
 karpenter_general_instance_types = ["m5.large", "m4.large", "t3.medium", "t3a.medium"]
 karpenter_general_cpu_limit      = 4
+karpenter_stable_capacity_types  = ["on-demand"] # keep on-demand: stateful workloads
 karpenter_stable_instance_types  = ["m5.large", "m4.large"]
 karpenter_stable_cpu_limit       = 2
 karpenter_consolidate_after      = "5m"

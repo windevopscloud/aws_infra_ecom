@@ -87,6 +87,10 @@ variable "karpenter_general_cpu_limit" {
   type = number
 }
 
+variable "karpenter_stable_capacity_types" {
+  type = list(string)
+}
+
 variable "karpenter_stable_instance_types" {
   type = list(string)
 }
