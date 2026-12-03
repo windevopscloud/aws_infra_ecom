@@ -1,6 +1,8 @@
 [
-  { "name": "aws-load-balancer-controller", "src": "public.ecr.aws/eks/aws-load-balancer-controller", "repo": "aws-load-balancer-controller", "tag": "v2.14.1" },
-  { "name": "istio-pilot", "src": "docker.io/istio/pilot", "repo": "pilot", "tag": "1.31.4" },
-  { "name": "istio-proxyv2", "src": "docker.io/istio/proxyv2", "repo": "proxyv2", "tag": "1.31.4" },
-  { "name": "karpenter", "src": "public.ecr.aws/karpenter/controller", "repo": "karpenter", "tag": "1.14.0" }
+ { "name": "aws-load-balancer-controller", "src": "public.ecr.aws/eks/aws-load-balancer-controller", "repo": "aws-load-balancer-controller", "tag": "v2.14.1" },
+ { "name": "istio-pilot", "src": "docker.io/istio/pilot", "repo": "pilot", "tag": "1.31.4" },
+ { "name": "istio-proxyv2", "src": "docker.io/istio/proxyv2", "repo": "proxyv2", "tag": "1.31.4" },
+ { "name": "karpenter", "src": "public.ecr.aws/karpenter/controller", "repo": "karpenter", "tag": "1.14.0" },
+ { "name": "strimzi-operator", "src": "quay.io/strimzi/operator", "repo": "strimzi/operator", "tag": "1.2.0" },
+ { "name": "strimzi-kafka", "src": "quay.io/strimzi/kafka", "repo": "strimzi/kafka", "tag": "1.2.0-kafka-4.2.0" }
 ]

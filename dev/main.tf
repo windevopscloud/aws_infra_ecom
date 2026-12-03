@@ -271,3 +271,19 @@ module "istio_routes" {
   smoke_routes       = var.istio_smoke_routes
   helm_timeout       = var.istio_helm_timeout
 }
+
+# Kafka (Strimzi operator, KRaft, TLS-only listener, one KafkaUser per service). Images must be mirrored first (mirror-images workflow)
+module "kafka" {
+  source = "./kafka"
+
+  aws_region    = var.aws_region
+  namespace     = var.kafka_namespace
+  operator      = var.kafka_operator
+  storage_class = var.kafka_storage_class
+  cluster       = var.kafka_cluster
+  topics        = var.kafka_topics
+  users         = var.kafka_users
+
+  # nodes and the EBS CSI driver must exist; the operator and Kafka images must already be in ECR
+  depends_on = [module.eks]
+}

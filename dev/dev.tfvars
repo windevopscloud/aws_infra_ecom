@@ -219,3 +219,97 @@ istio_smoke_routes = {
   ext = [{ prefix = "/api/catalog", status = 200, body = "ext istio ok" }]
   int = [{ prefix = "/api/order", status = 200, body = "int istio ok" }]
 }
+
+# Kafka: Strimzi operator + 3 brokers (KRaft, controller+broker on each) on the 3 system nodes, one per node.
+# Images strimzi/operator:<version> and strimzi/kafka:<version>-kafka-<kafka version> must be mirrored (mirror/images.json)
+kafka_namespace = "kafka"
+kafka_operator = {
+  release_name     = "strimzi"
+  chart_repository = "https://strimzi.io/charts/"
+  version          = "1.2.0"
+  replicas         = 1
+  resources = {
+    requests = { cpu = "100m", memory = "256Mi" }
+    limits   = { memory = "512Mi" }
+  }
+  helm_wait    = true
+  helm_timeout = 600
+}
+kafka_storage_class = {
+  create          = true
+  name            = "gp3-encrypted"
+  provisioner     = "ebs.csi.aws.com"
+  volume_type     = "gp3"
+  encrypted       = true
+  fs_type         = "ext4"
+  reclaim_policy  = "Delete"
+  binding_mode    = "WaitForFirstConsumer"
+  allow_expansion = true
+}
+kafka_cluster = {
+  name                 = "ecom-kafka"
+  node_pool_name       = "dual"
+  kafka_version        = "4.2.0"
+  replicas             = 3
+  roles                = ["controller", "broker"]
+  node_selector        = { "eks.amazonaws.com/nodegroup" = "ecom-eks-cluster-nodegroup" } # check: kubectl get nodes -L eks.amazonaws.com/nodegroup
+  spread_topology_key  = "kubernetes.io/hostname"
+  storage_size         = "10Gi"
+  storage_delete_claim = true # dev: volumes are removed with the cluster
+  resources = {
+    requests = { cpu = "250m", memory = "1Gi" }
+    limits   = { memory = "1536Mi" }
+  }
+  jvm_options = { "-Xms" = "512m", "-Xmx" = "768m" }
+  config = {
+    "default.replication.factor"               = "3"
+    "min.insync.replicas"                      = "2"
+    "offsets.topic.replication.factor"         = "3"
+    "transaction.state.log.replication.factor" = "3"
+    "transaction.state.log.min.isr"            = "2"
+    "auto.create.topics.enable"                = "false"
+  }
+  listener = { name = "tls", port = 9093 }
+  ca       = { validity_days = 365, renewal_days = 30 }
+  entity_operator_resources = {
+    requests = { cpu = "50m", memory = "128Mi" }
+    limits   = { memory = "256Mi" }
+  }
+}
+kafka_topics = {
+  "ecom.order.events"        = { partitions = 3, replicas = 3, config = { "retention.ms" = "604800000" } }
+  "ecom.payment.events"      = { partitions = 3, replicas = 3, config = { "retention.ms" = "604800000" } }
+  "ecom.inventory.events"    = { partitions = 3, replicas = 3, config = { "retention.ms" = "604800000" } }
+  "ecom.delivery.events"     = { partitions = 3, replicas = 3, config = { "retention.ms" = "604800000" } }
+  "ecom.notification.events" = { partitions = 3, replicas = 3, config = { "retention.ms" = "604800000" } }
+}
+# One TLS client certificate per service; ACLs limit what each can write and read (consumer groups use the <service>- prefix)
+kafka_users = {
+  order = { acls = [
+    { resource_type = "topic", name = "ecom.order.events", pattern_type = "literal", operations = ["Write", "Describe"] },
+    { resource_type = "topic", name = "ecom.payment.events", pattern_type = "literal", operations = ["Read", "Describe"] },
+    { resource_type = "topic", name = "ecom.inventory.events", pattern_type = "literal", operations = ["Read", "Describe"] },
+    { resource_type = "topic", name = "ecom.delivery.events", pattern_type = "literal", operations = ["Read", "Describe"] },
+    { resource_type = "group", name = "order-", pattern_type = "prefix", operations = ["Read"] }
+  ] }
+  payment = { acls = [
+    { resource_type = "topic", name = "ecom.payment.events", pattern_type = "literal", operations = ["Write", "Describe"] },
+    { resource_type = "topic", name = "ecom.order.events", pattern_type = "literal", operations = ["Read", "Describe"] },
+    { resource_type = "group", name = "payment-", pattern_type = "prefix", operations = ["Read"] }
+  ] }
+  inventory = { acls = [
+    { resource_type = "topic", name = "ecom.inventory.events", pattern_type = "literal", operations = ["Write", "Describe"] },
+    { resource_type = "topic", name = "ecom.order.events", pattern_type = "literal", operations = ["Read", "Describe"] },
+    { resource_type = "group", name = "inventory-", pattern_type = "prefix", operations = ["Read"] }
+  ] }
+  delivery = { acls = [
+    { resource_type = "topic", name = "ecom.delivery.events", pattern_type = "literal", operations = ["Write", "Describe"] },
+    { resource_type = "topic", name = "ecom.order.events", pattern_type = "literal", operations = ["Read", "Describe"] },
+    { resource_type = "topic", name = "ecom.payment.events", pattern_type = "literal", operations = ["Read", "Describe"] },
+    { resource_type = "group", name = "delivery-", pattern_type = "prefix", operations = ["Read"] }
+  ] }
+  notification = { acls = [
+    { resource_type = "topic", name = "ecom.", pattern_type = "prefix", operations = ["Read", "Describe"] },
+    { resource_type = "group", name = "notification-", pattern_type = "prefix", operations = ["Read"] }
+  ] }
+}
