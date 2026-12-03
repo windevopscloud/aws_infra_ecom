@@ -1,3 +1,7 @@
+resource "terraform_data" "prerequisites" {
+  input = var.prerequisites_id
+}
+
 data "aws_caller_identity" "current" {}
 
 # Fails at plan when the certificate secret does not exist yet (run the import-acm-cert workflow first)
@@ -136,7 +140,7 @@ resource "helm_release" "gw" {
     }
   })]
 
-  depends_on = [helm_release.spc, aws_iam_role_policy.gw_secret]
+  depends_on = [helm_release.spc, aws_iam_role_policy.gw_secret, terraform_data.prerequisites]
 }
 
 # NLB traffic and health checks reach the Istio ingress gateway pods from the private subnets

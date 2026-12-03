@@ -71,3 +71,8 @@ variable "waf_managed_rule_group" {
   type        = string
   description = "AWS managed rule group attached to the WAF of the public API"
 }
+
+variable "istio_ingress_id" {
+  description = "Ordering only: id of the resource that waits for the Istio ingress gateways"
+  type        = string
+}

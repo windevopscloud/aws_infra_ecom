@@ -26,6 +26,7 @@ locals {
 # so wait until they are active before looking them up.
 resource "terraform_data" "wait_nlb" {
   for_each = var.apis
+  input    = var.istio_ingress_id
 
   provisioner "local-exec" {
     interpreter = ["/bin/bash", "-c"]

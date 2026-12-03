@@ -149,6 +149,12 @@ module "istio" {
   depends_on = [module.eks]
 }
 
+# The load balancer controller must exist, or the Istio ingress gateway Services never get an NLB;
+# module.eks carries the Secrets Store CSI add-on (with syncSecret) the gateway pods mount
+resource "terraform_data" "istio_ingress_prerequisites" {
+  depends_on = [module.lbcontroller, module.eks]
+}
+
 # Internal NLB (created by the load balancer controller) plus an Istio gateway for each entry in var.istio_gateways
 module "istio_ingress" {
   source = "./istio_ingress"
@@ -186,9 +192,8 @@ module "istio_ingress" {
     Terraform   = "true"
   }
 
-  # the load balancer controller must exist, or the gateway Services never get an NLB;
-  # module.eks carries the Secrets Store CSI add-on (with syncSecret) the gateway pods mount
-  depends_on = [module.lbcontroller, module.eks]
+  # ordering through a value, not a module-level depends_on (which defers every data lookup in the module)
+  prerequisites_id = terraform_data.istio_ingress_prerequisites.id
 }
 
 # Outbound internet from the pods through the NAT gateway (Stripe, Cognito token calls)
@@ -226,6 +231,11 @@ locals {
   }
 }
 
+# Ordering only: the API Gateway module waits for the Istio ingress gateways
+resource "terraform_data" "apigw_prerequisites" {
+  depends_on = [module.istio_ingress]
+}
+
 # Public (extapi-ecom) and private (intapi-ecom) API Gateways in front of the Istio ingress gateway NLBs
 module "apigw" {
   source = "./apigw"
@@ -254,7 +264,7 @@ module "apigw" {
   }
 
   # the NLBs only exist once the Istio ingress gateway Services are created
-  depends_on = [module.istio_ingress]
+  istio_ingress_id = terraform_data.apigw_prerequisites.id
 }
 
 # Gateway objects and temporary smoke routes for the Istio ingress gateways

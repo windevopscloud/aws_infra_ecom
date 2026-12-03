@@ -112,3 +112,8 @@ variable "helm_wait" {
 variable "helm_timeout" {
   type = number
 }
+
+variable "prerequisites_id" {
+  description = "Ordering only: id of the resource that waits for the load balancer controller and EKS add-ons"
+  type        = string
+}
