@@ -42,7 +42,7 @@ env:
 
 jobs:
   confirm:
-    runs-on: runner_ecom_infra
+    runs-on: aws_infra_ecom-runner
     steps:
       - name: Check confirmation
         run: |
@@ -56,7 +56,7 @@ jobs:
     # same rule as infra_aws: build when the packer folder changed or no AMI exists yet
     # only needed when no saved plan is given (apply then has to plan first)
     if: ${{ github.event.inputs.action == 'apply' && github.event.inputs.plan_run_id == '' }}
-    runs-on: runner_ecom_infra
+    runs-on: aws_infra_ecom-runner
     environment: ${{ inputs.environment }}
     timeout-minutes: 45
     env:
@@ -141,7 +141,7 @@ jobs:
   terraform:
     needs: [confirm, build-ami]
     if: ${{ !cancelled() && needs.confirm.result == 'success' && (needs.build-ami.result == 'success' || needs.build-ami.result == 'skipped') }}
-    runs-on: runner_ecom_infra
+    runs-on: aws_infra_ecom-runner
     environment: ${{ inputs.environment }}
     timeout-minutes: 90
     permissions:

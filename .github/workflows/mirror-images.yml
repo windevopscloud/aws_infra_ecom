@@ -16,7 +16,7 @@ env:
 
 jobs:
   list:
-    runs-on: runner_ecom_infra
+    runs-on: aws_infra_ecom-runner
     outputs:
       matrix: ${{ steps.pick.outputs.matrix }}
     steps:
@@ -40,7 +40,7 @@ jobs:
 
   mirror:
     needs: list
-    runs-on: runner_ecom_infra
+    runs-on: aws_infra_ecom-runner
     strategy:
       fail-fast: false
       max-parallel: 2

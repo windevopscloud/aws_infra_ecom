@@ -11,7 +11,7 @@ Infrastructure for the ecom practice project. Account level pieces (VPC, runner,
 | (next) | karpenter, lbcontroller, istio, ingress/egress, edge + auth, data stores, observability |
 
 ## Run
-Actions > ecom-infra > plan, then apply (type `apply` in confirm). Runner label: `runner_ecom_infra`. Repo secrets needed: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`.
+Actions > ecom-infra > plan, then apply (type `apply` in confirm). Runner label: `runner_aws_infra_ecom`. Repo secrets needed: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`.
 
 State: `s3://windevopscloud-terraform-bucket/ecom-dev/terraform.tfstate`.
 
