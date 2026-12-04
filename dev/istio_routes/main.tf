@@ -1,4 +1,4 @@
-# Gateway (host, TLS secret) and optional smoke-test routes for each Istio ingress gateway.
+# Gateway (host, TLS secret), routes to the services and optional smoke-test routes for each Istio ingress gateway.
 # Local Helm chart, so no CRD has to exist at plan time.
 resource "helm_release" "routing" {
   for_each = var.gateways
@@ -20,5 +20,6 @@ resource "helm_release" "routing" {
     credentialName = var.tls_secret_names[each.key]
     tlsMode        = var.tls_mode
     smokeRoutes    = lookup(var.smoke_routes, each.key, [])
+    serviceRoutes  = lookup(var.service_routes, each.key, [])
   })]
 }

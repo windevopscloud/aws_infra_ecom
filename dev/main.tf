@@ -281,6 +281,7 @@ module "istio_routes" {
   port_name          = var.istio_gateway_port_name
   tls_mode           = var.istio_gateway_tls_mode
   smoke_routes       = var.istio_smoke_routes
+  service_routes     = var.istio_service_routes
   helm_timeout       = var.istio_helm_timeout
 
   # the namespaces and the Istio ingress gateways must exist before the Gateway and VirtualService objects

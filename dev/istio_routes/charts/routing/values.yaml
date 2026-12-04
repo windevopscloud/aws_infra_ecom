@@ -9,3 +9,4 @@ portName: ""
 credentialName: ""
 tlsMode: ""
 smokeRoutes: []
+serviceRoutes: []

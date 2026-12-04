@@ -1,8 +1,8 @@
-{{- if .Values.smokeRoutes }}
+{{- if or .Values.serviceRoutes .Values.smokeRoutes }}
 apiVersion: networking.istio.io/v1
 kind: VirtualService
 metadata:
-  name: {{ .Values.name }}-smoke
+  name: {{ .Values.name }}-routes
   namespace: {{ .Values.namespace }}
 spec:
   hosts:
@@ -10,6 +10,16 @@ spec:
   gateways:
     - {{ .Values.name }}
   http:
+    {{- range .Values.serviceRoutes }}
+    - match:
+        - uri:
+            prefix: {{ .prefix | quote }}
+      route:
+        - destination:
+            host: {{ .service }}.{{ .namespace }}.svc.cluster.local
+            port:
+              number: {{ .port }}
+    {{- end }}
     {{- range .Values.smokeRoutes }}
     - match:
         - uri:

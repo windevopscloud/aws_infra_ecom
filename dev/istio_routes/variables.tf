@@ -46,6 +46,16 @@ variable "smoke_routes" {
   description = "Temporary fixed responses per Istio ingress gateway key, to test API Gateway to Istio before real services exist"
 }
 
+variable "service_routes" {
+  type = map(list(object({
+    prefix    = string
+    service   = string
+    namespace = string
+    port      = number
+  })))
+  description = "Routes per Istio ingress gateway key: a path prefix sent to a Kubernetes service (plain HTTP inside the cluster)"
+}
+
 variable "helm_timeout" {
   type = number
 }

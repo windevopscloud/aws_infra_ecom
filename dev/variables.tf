@@ -428,6 +428,16 @@ variable "istio_smoke_routes" {
   })))
 }
 
+variable "istio_service_routes" {
+  type = map(list(object({
+    prefix    = string
+    service   = string
+    namespace = string
+    port      = number
+  })))
+  description = "Path prefix to Kubernetes service per Istio ingress gateway key (ext, int); the prefixes match the API Gateway routes"
+}
+
 # ---- Kafka ----
 variable "kafka_namespace" {
   type = string

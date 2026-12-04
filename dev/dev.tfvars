@@ -217,9 +217,29 @@ apigw_waf_managed_rule_group      = "AWSManagedRulesCommonRuleSet"
 istio_gateway_selector_label = "istio"
 istio_gateway_port_name      = "https"
 istio_gateway_tls_mode       = "SIMPLE"
+# Temporary fixed responses to test API Gateway to Istio before services exist; empty now that the services are routed
 istio_smoke_routes = {
-  ext = [{ prefix = "/api/catalog", status = 200, body = "ext istio ok" }]
-  int = [{ prefix = "/api/order", status = 200, body = "int istio ok" }]
+  ext = []
+  int = []
+}
+# Routes to the services in namespace ecom (same prefixes as apigw_apis). ext = customers, int = staff
+istio_service_routes = {
+  ext = [
+    { prefix = "/api/catalog", service = "catalog", namespace = "ecom", port = 8080 },
+    { prefix = "/api/cart", service = "cart", namespace = "ecom", port = 8080 },
+    { prefix = "/api/order", service = "order", namespace = "ecom", port = 8080 },
+    { prefix = "/api/payment", service = "payment", namespace = "ecom", port = 8080 },
+    { prefix = "/api/delivery", service = "delivery", namespace = "ecom", port = 8080 },
+    { prefix = "/webhooks/stripe", service = "payment", namespace = "ecom", port = 8080 },
+  ]
+  int = [
+    { prefix = "/api/backoffice", service = "backoffice", namespace = "ecom", port = 8080 },
+    { prefix = "/api/inventory", service = "inventory", namespace = "ecom", port = 8080 },
+    { prefix = "/api/order", service = "order", namespace = "ecom", port = 8080 },
+    { prefix = "/api/delivery", service = "delivery", namespace = "ecom", port = 8080 },
+    { prefix = "/api/driver", service = "driver", namespace = "ecom", port = 8080 },
+    { prefix = "/api/notification", service = "notification", namespace = "ecom", port = 8080 },
+  ]
 }
 
 # Kafka: Strimzi operator + 3 brokers (KRaft, controller+broker on each) on the 3 system nodes, one per node.
