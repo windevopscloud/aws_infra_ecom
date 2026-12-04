@@ -508,7 +508,7 @@ rabbitmq_cluster = {
     requests = { cpu = "250m", memory = "1Gi" }
     limits   = { memory = "1Gi" }
   }
-  additional_config = "" # extra rabbitmq.conf lines, one per line
+  additional_config = "ssl_options.verify = verify_none\nssl_options.fail_if_no_peer_cert = false" # extra rabbitmq.conf lines, one per line
   vhosts            = ["ecom"]
   tls = {
     rsa_bits         = 2048
