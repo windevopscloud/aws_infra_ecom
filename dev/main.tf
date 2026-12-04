@@ -305,11 +305,11 @@ module "kafka" {
 module "rds" {
   source = "./rds"
 
-  environment                = var.environment
-  vpc_id                     = local.vpc_id
-  subnet_ids                 = local.private_subnets
-  allowed_security_group_ids = [module.eks.node_security_group_id]
-  config                     = var.rds_config
+  environment             = var.environment
+  vpc_id                  = local.vpc_id
+  subnet_ids              = local.private_subnets
+  allowed_security_groups = { eks_nodes = module.eks.node_security_group_id }
+  config                  = var.rds_config
 
   tags = {
     Environment = "ecom-${var.environment}"

@@ -11,9 +11,9 @@ variable "subnet_ids" {
   description = "Private subnets in at least two Availability Zones"
 }
 
-variable "allowed_security_group_ids" {
-  type        = list(string)
-  description = "Security groups allowed to connect (the EKS node security group, which Karpenter nodes share)"
+variable "allowed_security_groups" {
+  type        = map(string)
+  description = "Security groups allowed to connect, name => id; keys must be static (the EKS node security group, which Karpenter nodes share)"
 }
 
 variable "config" {
