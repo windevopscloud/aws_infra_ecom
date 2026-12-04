@@ -22,6 +22,18 @@ resource "aws_vpc_security_group_ingress_rule" "from_clients" {
   description                  = "Redis from ${each.key}"
 }
 
+# The node security group only allows listed outbound traffic, so it needs a matching egress rule to reach Redis
+resource "aws_vpc_security_group_egress_rule" "to_redis" {
+  for_each = var.allowed_security_groups
+
+  security_group_id            = each.value
+  referenced_security_group_id = aws_security_group.this.id
+  ip_protocol                  = "tcp"
+  from_port                    = var.config.port
+  to_port                      = var.config.port
+  description                  = "Redis from ${each.key}"
+}
+
 # AUTH token: ElastiCache only accepts one when TLS is on; letters and digits keep it safe in URLs and env vars
 resource "random_password" "auth" {
   length  = var.config.auth_token_length
