@@ -520,3 +520,70 @@ rabbitmq_users = {
     permissions = [{ vhost = "ecom", configure = ".*", write = ".*", read = ".*" }]
   }
 }
+
+# ---- Cassandra (cass-operator, 1 node for dev, client TLS only) ----
+# Images (mirror/images.json) are in ECR as <account>.dkr.ecr.<region>.amazonaws.com/<repository>:<tag>
+cassandra_namespace = "cassandra"
+cassandra_operator = {
+  release_name     = "cass-operator"
+  chart_repository = "https://helm.k8ssandra.io/stable"
+  chart_name       = "cass-operator"
+  chart_version    = "0.68.2"
+  replicas         = 1
+  resources = {
+    requests = { cpu = "100m", memory = "128Mi" }
+    limits   = { memory = "512Mi" }
+  }
+  helm_wait                  = true
+  helm_timeout               = 900
+  pull_policy                = "IfNotPresent"
+  admission_webhooks         = false # the webhooks need cert-manager, which is not installed
+  disable_cert_manager_check = true
+  operator_image             = { repository = "cass-operator", tag = "v1.33.2" }
+  system_logger              = { tag = "v1.33.2" }
+  config_builder             = { tag = "1.0-ubi" }
+  k8ssandra_client           = { tag = "v0.9.5" }
+}
+cassandra_storage_class = {
+  create          = true
+  name            = "gp3-cassandra"
+  provisioner     = "ebs.csi.aws.com"
+  volume_type     = "gp3"
+  encrypted       = true
+  fs_type         = "ext4"
+  reclaim_policy  = "Delete"
+  binding_mode    = "WaitForFirstConsumer"
+  allow_expansion = true
+}
+cassandra_cluster = {
+  name           = "ecom-cassandra"
+  datacenter     = "dc1"
+  rack           = "rack1"
+  server_version = "4.1.7" # image tag in ECR is 4.1.7-ubi; client TLS from PEM needs 4.1 or newer
+  size           = 1
+  port           = 9042
+  node_selector  = { "eks.amazonaws.com/nodegroup" = "ecom-eks-cluster-nodegroup" }
+  resources = {
+    requests = { cpu = "500m", memory = "2Gi" }
+    limits   = { memory = "2Gi" }
+  }
+  data_volume_size  = "20Gi"
+  initial_heap_size = "1G"
+  max_heap_size     = "1G"
+  superuser_name    = "ecomadmin"
+  tls = {
+    rsa_bits         = 2048
+    ca_valid_hours   = 87600
+    cert_valid_hours = 8760
+  }
+  password_length      = 32
+  secret_prefix        = "ecom/dev/cassandra"
+  secret_recovery_days = 0
+}
+# One login per service that uses Cassandra (add a line per service). superuser = true for now in dev; narrow to keyspace grants when the services create their keyspaces
+cassandra_users = {
+  order        = { superuser = true }
+  delivery     = { superuser = true }
+  driver       = { superuser = true }
+  notification = { superuser = true }
+}

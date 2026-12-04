@@ -1,0 +1,6 @@
+apiVersion: v2
+name: manifests
+description: Renders a list of Kubernetes objects given by Terraform (used for CRD-backed objects, so no CRD is needed at plan time)
+type: application
+version: 0.1.0
+appVersion: "1.0"

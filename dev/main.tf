@@ -362,3 +362,18 @@ module "rabbitmq" {
   # nodes and the EBS CSI driver must exist; the RabbitMQ images must already be in ECR
   depends_on = [module.eks]
 }
+
+# Cassandra in EKS (K8ssandra cass-operator, client TLS only, password login per service with passwords in Secrets Manager). Images must be mirrored first (mirror-images workflow)
+module "cassandra" {
+  source = "./cassandra"
+
+  aws_region    = var.aws_region
+  namespace     = var.cassandra_namespace
+  operator      = var.cassandra_operator
+  storage_class = var.cassandra_storage_class
+  cluster       = var.cassandra_cluster
+  users         = var.cassandra_users
+
+  # nodes and the EBS CSI driver must exist; the Cassandra images must already be in ECR
+  depends_on = [module.eks]
+}

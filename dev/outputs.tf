@@ -56,3 +56,11 @@ output "rabbitmq_host" {
 output "rabbitmq_user_secret_arns" {
   value = module.rabbitmq.user_secret_arns
 }
+
+output "cassandra_host" {
+  value = module.cassandra.host
+}
+
+output "cassandra_user_secret_arns" {
+  value = module.cassandra.user_secret_arns
+}
