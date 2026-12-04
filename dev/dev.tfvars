@@ -434,7 +434,7 @@ mongo_storage_class = {
 }
 mongo_cluster = {
   name                = "ecom-mongo"
-  mongodb_version     = "8.0.4" # image tag in ECR is <version>-<image_type>, e.g. 8.0.4-ubi8
+  mongodb_version     = "8.0.4-ubi8" # image tag in ECR is <version>-<image_type>, e.g. 8.0.4-ubi8
   members             = 3
   port                = 27017
   node_selector       = { "node-pool" = "platform" }
