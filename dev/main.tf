@@ -313,6 +313,8 @@ module "rds" {
   subnet_ids              = local.private_subnets
   allowed_security_groups = { eks_nodes = module.eks.node_security_group_id }
   config                  = var.rds_config
+  access                  = var.postgres_access
+  users                   = var.postgres_users
 
   tags = {
     Environment = "ecom-${var.environment}"

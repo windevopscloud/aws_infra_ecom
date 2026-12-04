@@ -602,12 +602,12 @@ cassandra_cluster = {
   secret_prefix        = "ecom/dev/cassandra"
   secret_recovery_days = 0
 }
-# One login per service that uses Cassandra (add a line per service). superuser = true for now in dev; narrow to keyspace grants when the services create their keyspaces
+# One login per service that uses Cassandra (add a line per service). no superuser; keyspaces and grants are created by the dbinit job (ecom_app)
 cassandra_users = {
-  order        = { superuser = true }
-  delivery     = { superuser = true }
-  driver       = { superuser = true }
-  notification = { superuser = true }
+  order        = { superuser = false }
+  delivery     = { superuser = false }
+  driver       = { superuser = false }
+  notification = { superuser = false }
 }
 
 # Service access to datastore secrets (names as created by the datastore modules)
@@ -615,11 +615,27 @@ service_access_namespace = "ecom"
 service_access = {
   catalog      = { secrets = ["ecom/dev/mongo/catalog", "ecom/dev/redis"] }
   cart         = { secrets = ["ecom/dev/redis"] }
-  order        = { secrets = ["ecom/dev/rabbitmq/order", "ecom/dev/cassandra/order", "ecom/dev/redis"] }
-  payment      = { secrets = ["ecom/dev/rabbitmq/payment"] }
-  inventory    = { secrets = [] }
+  order        = { secrets = ["ecom/dev/postgres/order", "ecom/dev/rabbitmq/order", "ecom/dev/cassandra/order", "ecom/dev/redis"] }
+  payment      = { secrets = ["ecom/dev/postgres/payment", "ecom/dev/rabbitmq/payment"] }
+  inventory    = { secrets = ["ecom/dev/postgres/inventory"] }
   delivery     = { secrets = ["ecom/dev/rabbitmq/delivery", "ecom/dev/cassandra/delivery"] }
   driver       = { secrets = ["ecom/dev/cassandra/driver"] }
   notification = { secrets = ["ecom/dev/mongo/notification", "ecom/dev/rabbitmq/notification", "ecom/dev/cassandra/notification"] }
   backoffice   = { secrets = ["ecom/dev/mongo/backoffice"] }
+  # one-time job that creates databases, keyspaces and grants; the only role allowed to read admin logins
+  dbinit = { secrets = ["ecom/dev/postgres/*", "rds!db-*", "ecom/dev/cassandra/ecomadmin"] }
+}
+
+# Per-service Postgres logins (secrets), created in the RDS instance by the dbinit job
+postgres_access = {
+  secret_prefix        = "ecom/dev/postgres"
+  password_length      = 32
+  secret_recovery_days = 0
+  ssl_mode             = "verify-full"
+  ssl_root_cert        = "/etc/ssl/rds-global-bundle.pem" # baked into the images (docker/Dockerfile)
+}
+postgres_users = {
+  order     = { database = "ecom_order" }
+  payment   = { database = "ecom_payment" }
+  inventory = { database = "ecom_inventory" }
 }

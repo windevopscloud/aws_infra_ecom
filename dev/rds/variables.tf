@@ -46,6 +46,24 @@ variable "config" {
   description = "RDS PostgreSQL instance. The master password is created and stored in Secrets Manager by RDS"
 }
 
+variable "access" {
+  type = object({
+    secret_prefix        = string
+    password_length      = number
+    secret_recovery_days = number
+    ssl_mode             = string
+    ssl_root_cert        = string
+  })
+  description = "Naming and password settings for the per-service logins (secrets only; the dbinit job creates the roles and databases)"
+}
+
+variable "users" {
+  type = map(object({
+    database = string
+  }))
+  description = "One login per service (same name as the service) and its own database"
+}
+
 variable "tags" {
   type = map(string)
 }

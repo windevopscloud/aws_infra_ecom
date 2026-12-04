@@ -77,3 +77,54 @@ resource "aws_db_instance" "this" {
 
   tags = var.tags
 }
+
+# ---- Per-service logins: secrets only; the dbinit job (ecom_app) creates the roles, databases and tables ----
+resource "random_password" "user" {
+  for_each = var.users
+
+  length  = var.access.password_length
+  special = false
+}
+
+resource "aws_secretsmanager_secret" "user" {
+  for_each = var.users
+
+  name                    = "${var.access.secret_prefix}/${each.key}"
+  recovery_window_in_days = var.access.secret_recovery_days
+  tags                    = var.tags
+}
+
+resource "aws_secretsmanager_secret_version" "user" {
+  for_each = var.users
+
+  secret_id = aws_secretsmanager_secret.user[each.key].id
+  secret_string = jsonencode({
+    username    = each.key
+    password    = random_password.user[each.key].result
+    host        = aws_db_instance.this.address
+    port        = aws_db_instance.this.port
+    dbname      = each.value.database
+    sslmode     = var.access.ssl_mode
+    sslrootcert = var.access.ssl_root_cert
+  })
+}
+
+# Where the dbinit job finds the master login (only the dbinit role may read this and the master secret)
+resource "aws_secretsmanager_secret" "init" {
+  name                    = "${var.access.secret_prefix}/_init"
+  recovery_window_in_days = var.access.secret_recovery_days
+  tags                    = var.tags
+}
+
+resource "aws_secretsmanager_secret_version" "init" {
+  secret_id = aws_secretsmanager_secret.init.id
+  secret_string = jsonencode({
+    host              = aws_db_instance.this.address
+    port              = aws_db_instance.this.port
+    dbname            = var.config.db_name
+    master_username   = var.config.master_username
+    master_secret_arn = try(aws_db_instance.this.master_user_secret[0].secret_arn, null)
+    sslmode           = var.access.ssl_mode
+    sslrootcert       = var.access.ssl_root_cert
+  })
+}

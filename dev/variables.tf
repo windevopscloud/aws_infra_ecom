@@ -846,3 +846,21 @@ variable "service_access" {
     secrets = list(string)
   }))
 }
+
+variable "postgres_access" {
+  description = "Secret naming and password settings for the per-service Postgres logins (used by the rds module)"
+  type = object({
+    secret_prefix        = string
+    password_length      = number
+    secret_recovery_days = number
+    ssl_mode             = string
+    ssl_root_cert        = string
+  })
+}
+
+variable "postgres_users" {
+  description = "Postgres login (same name as the service) and its database"
+  type = map(object({
+    database = string
+  }))
+}
