@@ -21,9 +21,9 @@ on:
           - apply
           - destroy
       plan_run_id:
-        description: "Run id of an ecom-infra-plan run. Applies that saved tfplan. Empty or artifact missing: plan now, then apply"
-        required: false
-        default: ""
+        description: "Run id of an ecom-infra-plan run (applies that saved tfplan), or NA to plan now and apply. Use NA for destroy"
+        required: true
+        type: string
       confirm:
         description: "Type the action again (apply or destroy) to confirm"
         required: true
@@ -39,11 +39,24 @@ env:
   TF_DIRECTORY: "./${{ inputs.environment }}"
   PK_DIRECTORY: "./${{ inputs.environment }}/eks-tools/packer"
   AMI_NAME_PREFIX: "ecom-eks-tools-ami"
+  PLAN_ID: ${{ inputs.plan_run_id }}
 
 jobs:
   confirm:
     runs-on: aws_infra_ecom-runner
     steps:
+      - name: Check plan run id
+        run: |
+          if [ "${PLAN_ID^^}" != "NA" ] && ! printf '%s' "$PLAN_ID" | grep -Eq '^[0-9]+$'; then
+            echo "plan_run_id must be the run id of an ecom-infra-plan run (digits only) or NA, got '${PLAN_ID}'"
+            exit 1
+          fi
+          if [ "${PLAN_ID^^}" = "NA" ]; then
+            echo "plan_run_id is NA: this run plans by itself" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "plan_run_id ${PLAN_ID}: this run applies the saved plan of that run" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Check confirmation
         run: |
           if [ "${{ github.event.inputs.confirm }}" != "${{ github.event.inputs.action }}" ]; then
@@ -55,7 +68,7 @@ jobs:
     needs: [confirm]
     # same rule as infra_aws: build when the packer folder changed or no AMI exists yet
     # only needed when no saved plan is given (apply then has to plan first)
-    if: ${{ github.event.inputs.action == 'apply' && github.event.inputs.plan_run_id == '' }}
+    if: ${{ github.event.inputs.action == 'apply' && github.event.inputs.plan_run_id == 'NA' }}
     runs-on: aws_infra_ecom-runner
     environment: ${{ inputs.environment }}
     timeout-minutes: 45
@@ -154,7 +167,7 @@ jobs:
     steps:
       - name: Download saved plan
         id: dl
-        if: ${{ github.event.inputs.action == 'apply' && github.event.inputs.plan_run_id != '' }}
+        if: ${{ github.event.inputs.action == 'apply' && github.event.inputs.plan_run_id != 'NA' }}
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
@@ -172,6 +185,9 @@ jobs:
             echo "HAVE_PLAN=true" >> "$GITHUB_ENV"
             echo "PLAN_SHA=$(cat "$PKG/plan-sha.txt")" >> "$GITHUB_ENV"
             echo "Using saved plan from run ${{ github.event.inputs.plan_run_id }}"
+          elif [ "${{ github.event.inputs.action }}" = "apply" ] && [ "${PLAN_ID^^}" != "NA" ]; then
+            echo "No saved plan found in run ${PLAN_ID} (artifact tfplan-${VAR_BACKEND} missing or expired). Run ecom-infra-plan again, or use NA to plan now."
+            exit 1
           else
             echo "HAVE_PLAN=false" >> "$GITHUB_ENV"
             echo "No saved plan: will plan now"
