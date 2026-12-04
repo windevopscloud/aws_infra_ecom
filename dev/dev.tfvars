@@ -584,7 +584,9 @@ cassandra_cluster = {
   server_version = "4.1.7" # image tag in ECR is 4.1.7-ubi; client TLS from PEM needs 4.1 or newer
   size           = 1
   port           = 9042
-  node_selector  = { "eks.amazonaws.com/nodegroup" = "ecom-eks-cluster-nodegroup" }
+  # stateful nodes provided by Karpenter (the "stable" pool is tainted workload=stateful); the three system nodes have no CPU left
+  node_selector = { "node-pool" = "stable" }
+  tolerations   = [{ key = "workload", operator = "Equal", value = "stateful", effect = "NoSchedule" }]
   resources = {
     requests = { cpu = "500m", memory = "2Gi" }
     limits   = { memory = "2Gi" }

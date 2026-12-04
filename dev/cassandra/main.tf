@@ -208,6 +208,7 @@ locals {
       users               = [for u, v in var.users : { secretName = kubernetes_secret_v1.user[u].metadata[0].name, superuser = v.superuser }]
       resources           = var.cluster.resources
       nodeSelector        = var.cluster.node_selector
+      tolerations         = var.cluster.tolerations
       racks               = [{ name = var.cluster.rack }]
       storageConfig = {
         cassandraDataVolumeClaimSpec = {

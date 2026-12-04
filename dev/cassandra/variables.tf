@@ -55,6 +55,12 @@ variable "cluster" {
     size           = number
     port           = number
     node_selector  = map(string)
+    tolerations = list(object({
+      key      = string
+      operator = string
+      value    = string
+      effect   = string
+    }))
     resources = object({
       requests = map(string)
       limits   = map(string)
