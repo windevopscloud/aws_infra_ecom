@@ -40,3 +40,11 @@ output "redis_address" {
 output "redis_secret_arn" {
   value = module.redis.secret_arn
 }
+
+output "mongo_hosts" {
+  value = module.mongo.hosts
+}
+
+output "mongo_user_secret_arns" {
+  value = module.mongo.user_secret_arns
+}

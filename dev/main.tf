@@ -332,3 +332,18 @@ module "redis" {
     Terraform   = "true"
   }
 }
+
+# MongoDB replica set in EKS (Community Operator, TLS only, SCRAM users with passwords in Secrets Manager). Images must be mirrored first (mirror-images workflow)
+module "mongo" {
+  source = "./mongo"
+
+  aws_region    = var.aws_region
+  namespace     = var.mongo_namespace
+  operator      = var.mongo_operator
+  storage_class = var.mongo_storage_class
+  cluster       = var.mongo_cluster
+  users         = var.mongo_users
+
+  # nodes and the EBS CSI driver must exist; the MongoDB images must already be in ECR
+  depends_on = [module.eks]
+}

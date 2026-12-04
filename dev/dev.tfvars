@@ -363,3 +363,83 @@ redis_config = {
   apply_immediately          = true
   auto_minor_upgrade         = true
 }
+
+# ---- MongoDB (Community Operator, 3-member replica set, TLS only) ----
+# Images (mirror/images.json) are in ECR as <account>.dkr.ecr.<region>.amazonaws.com/<image_path>/<name>:<version>
+mongo_namespace = "mongodb"
+mongo_operator = {
+  release_name     = "community-operator"
+  chart_repository = "https://mongodb.github.io/helm-charts"
+  chart_version    = "0.13.0"
+  replicas         = 1
+  resources = {
+    requests = { cpu = "100m", memory = "200Mi" }
+    limits   = { memory = "512Mi" }
+  }
+  helm_wait            = true
+  helm_timeout         = 600
+  image_path           = "mongodb"
+  pull_policy          = "IfNotPresent"
+  operator             = { name = "operator", version = "0.13.0" }
+  agent                = { name = "agent", version = "108.0.6.8796-1" }
+  version_upgrade_hook = { name = "upgrade-hook", version = "1.0.10" }
+  readiness_probe      = { name = "readinessprobe", version = "1.0.23" }
+  mongod               = { name = "server", image_type = "ubi8" }
+}
+mongo_storage_class = {
+  create          = true
+  name            = "gp3-mongo"
+  provisioner     = "ebs.csi.aws.com"
+  volume_type     = "gp3"
+  encrypted       = true
+  fs_type         = "ext4"
+  reclaim_policy  = "Delete"
+  binding_mode    = "WaitForFirstConsumer"
+  allow_expansion = true
+}
+mongo_cluster = {
+  name                = "ecom-mongo"
+  mongodb_version     = "8.0.4" # image tag in ECR is <version>-<image_type>, e.g. 8.0.4-ubi8
+  members             = 3
+  port                = 27017
+  node_selector       = { "eks.amazonaws.com/nodegroup" = "ecom-eks-cluster-nodegroup" }
+  spread_topology_key = "kubernetes.io/hostname"
+  data_volume_size    = "10Gi"
+  mongod_resources = {
+    requests = { cpu = "200m", memory = "512Mi" }
+    limits   = { memory = "1Gi" }
+  }
+  agent_resources = {
+    requests = { cpu = "50m", memory = "128Mi" }
+    limits   = { memory = "512Mi" }
+  }
+  tls = {
+    rsa_bits         = 2048
+    ca_valid_hours   = 87600
+    cert_valid_hours = 8760
+  }
+  password_length      = 32
+  secret_prefix        = "ecom/dev/mongo"
+  secret_recovery_days = 0
+}
+# One SCRAM user per service that stores documents in Mongo (add a line per service); admin is for operations only
+mongo_users = {
+  admin = {
+    auth_db = "admin"
+    roles = [
+      { name = "root", db = "admin" },
+    ]
+  }
+  catalog = {
+    auth_db = "admin"
+    roles   = [{ name = "readWrite", db = "ecom_catalog" }]
+  }
+  notification = {
+    auth_db = "admin"
+    roles   = [{ name = "readWrite", db = "ecom_notification" }]
+  }
+  backoffice = {
+    auth_db = "admin"
+    roles   = [{ name = "readWrite", db = "ecom_backoffice" }]
+  }
+}
