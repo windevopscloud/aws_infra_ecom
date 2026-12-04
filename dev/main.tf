@@ -316,3 +316,19 @@ module "rds" {
     Terraform   = "true"
   }
 }
+
+# Managed Redis (ElastiCache) with TLS and an AUTH token kept in Secrets Manager
+module "redis" {
+  source = "./redis"
+
+  environment             = var.environment
+  vpc_id                  = local.vpc_id
+  subnet_ids              = local.private_subnets
+  allowed_security_groups = { eks_nodes = module.eks.node_security_group_id }
+  config                  = var.redis_config
+
+  tags = {
+    Environment = "ecom-${var.environment}"
+    Terraform   = "true"
+  }
+}

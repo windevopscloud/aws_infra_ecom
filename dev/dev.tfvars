@@ -341,3 +341,25 @@ rds_config = {
   auto_minor_upgrade     = true
   parameters             = {}
 }
+
+# ---- Redis ----
+redis_config = {
+  replication_group_id       = "ecom-dev-redis"
+  description                = "ecom dev Redis"
+  engine                     = "redis"
+  engine_version             = "7.1"
+  parameter_group_name       = "default.redis7"
+  node_type                  = "cache.t4g.small"
+  num_cache_clusters         = 1
+  port                       = 6379
+  transit_encryption_enabled = true
+  at_rest_encryption_enabled = true
+  auth_token_length          = 32
+  secret_name                = "ecom/dev/redis"
+  secret_recovery_days       = 0
+  automatic_failover_enabled = false
+  multi_az_enabled           = false
+  snapshot_retention_days    = 0
+  apply_immediately          = true
+  auto_minor_upgrade         = true
+}

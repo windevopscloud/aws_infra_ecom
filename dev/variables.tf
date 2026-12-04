@@ -533,3 +533,28 @@ variable "rds_config" {
   })
   description = "RDS PostgreSQL instance settings, see dev.tfvars"
 }
+
+# ---- Redis ----
+variable "redis_config" {
+  type = object({
+    replication_group_id       = string
+    description                = string
+    engine                     = string
+    engine_version             = string
+    parameter_group_name       = string
+    node_type                  = string
+    num_cache_clusters         = number
+    port                       = number
+    transit_encryption_enabled = bool
+    at_rest_encryption_enabled = bool
+    auth_token_length          = number
+    secret_name                = string
+    secret_recovery_days       = number
+    automatic_failover_enabled = bool
+    multi_az_enabled           = bool
+    snapshot_retention_days    = number
+    apply_immediately          = bool
+    auto_minor_upgrade         = bool
+  })
+  description = "ElastiCache Redis replication group. TLS is on and a generated AUTH token is kept in Secrets Manager"
+}

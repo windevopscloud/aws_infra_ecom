@@ -32,3 +32,11 @@ output "rds_address" {
 output "rds_master_secret_arn" {
   value = module.rds.master_secret_arn
 }
+
+output "redis_address" {
+  value = module.redis.address
+}
+
+output "redis_secret_arn" {
+  value = module.redis.secret_arn
+}
