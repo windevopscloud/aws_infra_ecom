@@ -229,14 +229,24 @@ locals {
               ]
             }
           }
-          volumeClaimTemplates = [{
-            metadata = { name = "data-volume" }
-            spec = {
-              accessModes      = ["ReadWriteOnce"]
-              storageClassName = var.storage_class.name
-              resources        = { requests = { storage = var.cluster.data_volume_size } }
-            }
-          }]
+          volumeClaimTemplates = [
+            {
+              metadata = { name = "data-volume" }
+              spec = {
+                accessModes      = ["ReadWriteOnce"]
+                storageClassName = var.storage_class.name
+                resources        = { requests = { storage = var.cluster.data_volume_size } }
+              }
+            },
+            {
+              metadata = { name = "logs-volume" }
+              spec = {
+                accessModes      = ["ReadWriteOnce"]
+                storageClassName = var.storage_class.name
+                resources        = { requests = { storage = var.cluster.logs_volume_size } }
+              }
+            },
+          ]
         }
       }
     }

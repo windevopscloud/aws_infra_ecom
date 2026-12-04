@@ -443,6 +443,7 @@ mongo_cluster = {
   password_length      = 32
   secret_prefix        = "ecom/dev/mongo"
   secret_recovery_days = 0
+  logs_volume_size     = "2Gi"
 }
 # One SCRAM user per service that stores documents in Mongo (add a line per service); admin is for operations only
 mongo_users = {

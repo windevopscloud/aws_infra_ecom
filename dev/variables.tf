@@ -646,6 +646,7 @@ variable "mongo_cluster" {
     node_selector       = map(string)
     spread_topology_key = string
     data_volume_size    = string
+    logs_volume_size    = string
     mongod_resources = object({
       requests = map(string)
       limits   = map(string)
