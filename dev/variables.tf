@@ -672,9 +672,10 @@ variable "rabbitmq_operator" {
       requests = map(string)
       limits   = map(string)
     })
-    helm_wait    = bool
-    helm_timeout = number
-    pull_policy  = string
+    helm_wait             = bool
+    helm_timeout          = number
+    pull_policy           = string
+    allow_insecure_images = bool
     # Images are mirrored into ECR as <registry>/<repository>:<tag> (mirror/images.json)
     cluster_operator   = object({ repository = string, tag = string })
     rabbitmq           = object({ repository = string, tag = string })

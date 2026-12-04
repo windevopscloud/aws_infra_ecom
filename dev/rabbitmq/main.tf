@@ -177,6 +177,8 @@ resource "helm_release" "operator" {
   timeout    = var.operator.helm_timeout
 
   values = [yamlencode({
+    # the chart refuses images that are not Bitnami's own (ours come from ECR) unless this is true
+    global = { security = { allowInsecureImages = var.operator.allow_insecure_images } }
     clusterOperator = {
       image = {
         registry   = local.registry

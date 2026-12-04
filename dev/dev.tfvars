@@ -457,12 +457,13 @@ rabbitmq_operator = {
     requests = { cpu = "100m", memory = "128Mi" }
     limits   = { memory = "256Mi" }
   }
-  helm_wait          = true
-  helm_timeout       = 600
-  pull_policy        = "IfNotPresent"
-  cluster_operator   = { repository = "rabbitmq-cluster-operator", tag = "2.16.1-debian-12-r0" }
-  rabbitmq           = { repository = "rabbitmq", tag = "4.1.3-management" }
-  credential_updater = { repository = "rabbitmq-credential-updater", tag = "1.0.8-debian-12-r0" }
+  helm_wait             = true
+  helm_timeout          = 600
+  pull_policy           = "IfNotPresent"
+  allow_insecure_images = true # the chart rejects images not from Bitnami; ours are mirrored copies in ECR
+  cluster_operator      = { repository = "rabbitmq-cluster-operator", tag = "2.16.1-debian-12-r0" }
+  rabbitmq              = { repository = "rabbitmq", tag = "4.1.3-management" }
+  credential_updater    = { repository = "rabbitmq-credential-updater", tag = "1.0.8-debian-12-r0" }
 }
 rabbitmq_storage_class = {
   create          = true
