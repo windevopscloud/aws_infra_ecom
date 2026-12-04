@@ -9,10 +9,6 @@ data "terraform_remote_state" "bootstrap" {
   }
 }
 
-data "aws_eks_cluster_auth" "this" {
-  name = module.eks.cluster_name
-}
-
 locals {
   vpc_id               = data.terraform_remote_state.bootstrap.outputs.ecom_vpc_id
   vpc_cidr             = data.terraform_remote_state.bootstrap.outputs.ecom_vpc_cidr
