@@ -10,6 +10,7 @@ eks_addon_kube_proxy        = "v1.35.3-eksbuild.69"
 eks_addon_vpc_cni           = "v1.23.3-eksbuild.2"
 eks_addon_ebs_csi_driver    = "v1.69.0-eksbuild.1"
 eks_addon_secrets_store_csi = "v3.2.0-eksbuild.1"
+eks_addon_metrics_server    = "" # empty = AWS default for this EKS version; pin with: aws eks describe-addon-versions --addon-name metrics-server --kubernetes-version 1.35
 
 secrets_store_csi_sync_secret            = true
 secrets_store_csi_rotation_enabled       = true
@@ -87,6 +88,7 @@ istio_namespace           = "istio-system"
 istio_chart_repository    = "https://blob.istio.io/istio-release/charts"
 istio_version             = "1.31.4"
 istio_replicas            = 1
+istio_autoscale_enabled   = false # fixed istiod replicas; the default HPA was idle without metrics-server
 istio_access_log_file     = "/dev/stdout"
 istio_access_log_encoding = "JSON"
 istio_helm_wait           = true

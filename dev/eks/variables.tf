@@ -75,6 +75,11 @@ variable "runner_role_name" {
   description = "IAM role of the ecom runner EC2, gets cluster admin through an access entry"
 }
 
+variable "eks_addon_metrics_server" {
+  type        = string
+  description = "metrics-server add-on version; empty = the default version AWS picks for this Kubernetes version"
+}
+
 variable "lt_desired_size" {
   type = number
 }

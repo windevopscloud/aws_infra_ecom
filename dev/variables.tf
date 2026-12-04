@@ -40,6 +40,11 @@ variable "eks_addon_secrets_store_csi" {
   type = string
 }
 
+variable "eks_addon_metrics_server" {
+  type        = string
+  description = "metrics-server add-on version; empty = the default version AWS picks for this Kubernetes version"
+}
+
 variable "secrets_store_csi_sync_secret" {
   type = bool
 }
@@ -215,6 +220,11 @@ variable "istio_version" {
 
 variable "istio_replicas" {
   type = number
+}
+
+variable "istio_autoscale_enabled" {
+  type        = bool
+  description = "istiod HorizontalPodAutoscaler; false keeps istio_replicas fixed"
 }
 
 variable "istio_resources" {

@@ -32,8 +32,9 @@ resource "helm_release" "istiod" {
       tag = var.istio_version
     }
     pilot = {
-      replicaCount = var.replicas
-      resources    = var.resources
+      replicaCount     = var.replicas
+      autoscaleEnabled = var.autoscale_enabled
+      resources        = var.resources
     }
     meshConfig = {
       accessLogFile     = var.access_log_file

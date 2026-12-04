@@ -12,6 +12,7 @@ module "eks" {
   eks_addon_vpc_cni           = var.eks_addon_vpc_cni
   eks_addon_ebs_csi_driver    = var.eks_addon_ebs_csi_driver
   eks_addon_secrets_store_csi = var.eks_addon_secrets_store_csi
+  eks_addon_metrics_server    = var.eks_addon_metrics_server
 
   secrets_store_csi_sync_secret            = var.secrets_store_csi_sync_secret
   secrets_store_csi_rotation_enabled       = var.secrets_store_csi_rotation_enabled
@@ -139,6 +140,7 @@ module "istio" {
   chart_repository    = var.istio_chart_repository
   istio_version       = var.istio_version
   replicas            = var.istio_replicas
+  autoscale_enabled   = var.istio_autoscale_enabled
   resources           = var.istio_resources
   access_log_file     = var.istio_access_log_file
   access_log_encoding = var.istio_access_log_encoding

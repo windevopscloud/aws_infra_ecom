@@ -24,6 +24,11 @@ variable "replicas" {
   description = "istiod replicas"
 }
 
+variable "autoscale_enabled" {
+  type        = bool
+  description = "istiod HorizontalPodAutoscaler; false keeps replicas fixed"
+}
+
 variable "resources" {
   type = object({
     requests = map(string)
