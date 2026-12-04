@@ -280,6 +280,9 @@ module "istio_routes" {
   tls_mode           = var.istio_gateway_tls_mode
   smoke_routes       = var.istio_smoke_routes
   helm_timeout       = var.istio_helm_timeout
+
+  # the namespaces and the Istio ingress gateways must exist before the Gateway and VirtualService objects
+  depends_on = [module.istio_ingress]
 }
 
 # Kafka (Strimzi operator, KRaft, TLS-only listener, one KafkaUser per service). Images must be mirrored first (mirror-images workflow)
