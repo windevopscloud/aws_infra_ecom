@@ -226,10 +226,13 @@ locals {
           client_encryption_options = {
             enabled  = true
             optional = false
+            # the private key is not password protected: an empty password stops Cassandra from reading it as an encrypted key
+            keystore_password = ""
             ssl_context_factory = {
               class_name = "org.apache.cassandra.security.PEMBasedSslContextFactory"
               parameters = {
                 private_key          = tls_private_key.server.private_key_pem_pkcs8
+                private_key_password = ""
                 public_certificate   = tls_locally_signed_cert.server.cert_pem
                 trusted_certificates = tls_self_signed_cert.ca.cert_pem
               }
