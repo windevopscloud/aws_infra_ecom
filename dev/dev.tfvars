@@ -17,9 +17,9 @@ secrets_store_csi_rotation_enabled       = true
 secrets_store_csi_rotation_poll_interval = "15s"
 
 # system node group (Karpenter adds the rest later)
-lt_desired_size   = 3
-lt_max_size       = 3
-lt_min_size       = 3
+lt_desired_size   = 2
+lt_max_size       = 2
+lt_min_size       = 2
 lt_instance_types = ["m5.large"]
 lt_disk_size      = 50
 lt_key_name       = null
