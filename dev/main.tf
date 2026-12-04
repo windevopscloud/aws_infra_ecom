@@ -148,7 +148,8 @@ module "istio" {
   helm_timeout        = var.istio_helm_timeout
 
   # nodes must exist to host istiod; the pilot and proxyv2 images must already be mirrored into ECR
-  depends_on = [module.eks]
+  # the AWS Load Balancer Controller webhook intercepts every Service creation, so it must be running first
+  depends_on = [module.eks, module.lbcontroller]
 }
 
 # The load balancer controller must exist, or the Istio ingress gateway Services never get an NLB;
@@ -301,7 +302,8 @@ module "kafka" {
   users         = var.kafka_users
 
   # nodes and the EBS CSI driver must exist; the operator and Kafka images must already be in ECR
-  depends_on = [module.eks]
+  # the AWS Load Balancer Controller webhook intercepts every Service creation, so it must be running first
+  depends_on = [module.eks, module.lbcontroller]
 }
 
 # PostgreSQL for the services that need a relational database (TLS required, password kept in Secrets Manager)
@@ -350,7 +352,8 @@ module "mongo" {
   users         = var.mongo_users
 
   # nodes and the EBS CSI driver must exist; the MongoDB images must already be in ECR
-  depends_on = [module.eks]
+  # the AWS Load Balancer Controller webhook intercepts every Service creation, so it must be running first
+  depends_on = [module.eks, module.lbcontroller]
 }
 
 # RabbitMQ cluster in EKS (Cluster Operator, TLS only, one user per service with passwords in Secrets Manager). Images must be mirrored first (mirror-images workflow)
@@ -365,7 +368,8 @@ module "rabbitmq" {
   users         = var.rabbitmq_users
 
   # nodes and the EBS CSI driver must exist; the RabbitMQ images must already be in ECR
-  depends_on = [module.eks]
+  # the AWS Load Balancer Controller webhook intercepts every Service creation, so it must be running first
+  depends_on = [module.eks, module.lbcontroller]
 }
 
 # Cassandra in EKS (K8ssandra cass-operator, client TLS only, password login per service with passwords in Secrets Manager). Images must be mirrored first (mirror-images workflow)
@@ -380,7 +384,8 @@ module "cassandra" {
   users         = var.cassandra_users
 
   # nodes and the EBS CSI driver must exist; the Cassandra images must already be in ECR
-  depends_on = [module.eks]
+  # the AWS Load Balancer Controller webhook intercepts every Service creation, so it must be running first
+  depends_on = [module.eks, module.lbcontroller]
 }
 
 # One IAM role per service so its pods read only their own datastore secrets (IRSA); the deploy workflow attaches the role to the service account
