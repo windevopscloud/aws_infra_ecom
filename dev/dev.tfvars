@@ -101,13 +101,13 @@ istio_gateways = {
   ext = {
     namespace    = "istio-ingress-ext"
     release_name = "ingress-ext"
-    host         = "extapi-ecom.windevopscloud.com"
+    host         = "extsvc-ecom.windevopscloud.com"
     nlb_name     = "dev-ecom-ext-nlb"
   }
   int = {
     namespace    = "istio-ingress-int"
     release_name = "ingress-int"
-    host         = "intapi-ecom.windevopscloud.com"
+    host         = "intsvc-ecom.windevopscloud.com"
     nlb_name     = "dev-ecom-int-nlb"
   }
 }
@@ -147,7 +147,7 @@ cognito_pools = {
     resource_server_id = "ext-api"
     scopes             = ["catalog.read", "cart.write", "order.write", "payment.write", "delivery.read"]
     self_signup        = true
-    auth_domain        = "authext-ecom.windevopscloud.com"
+    auth_domain        = "extauth-ecom.windevopscloud.com"
     auth_cert_ssm      = "/ecom-dev/acm/authext-cert-arn"
     web_client = {
       name          = "web-customers"
@@ -165,7 +165,7 @@ cognito_pools = {
     resource_server_id = "int-api"
     scopes             = ["backoffice.write", "inventory.write", "order.write", "delivery.write", "driver.write", "notification.write"]
     self_signup        = false
-    auth_domain        = "authint-ecom.windevopscloud.com"
+    auth_domain        = "intauth-ecom.windevopscloud.com"
     auth_cert_ssm      = "/ecom-dev/acm/authint-cert-arn"
     web_client = {
       name          = "web-staff"
@@ -178,7 +178,7 @@ cognito_pools = {
   }
 }
 
-# API Gateways (keys match istio_gateways: ext = public extapi-ecom, int = private intapi-ecom)
+# API Gateways (keys match istio_gateways: ext = public extsvc-ecom, int = private intsvc-ecom)
 apigw_apis = {
   ext = {
     pool           = "customers"

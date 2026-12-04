@@ -236,7 +236,7 @@ resource "terraform_data" "apigw_prerequisites" {
   depends_on = [module.istio_ingress]
 }
 
-# Public (extapi-ecom) and private (intapi-ecom) API Gateways in front of the Istio ingress gateway NLBs
+# Public (extsvc-ecom) and private (intsvc-ecom) API Gateways in front of the Istio ingress gateway NLBs
 module "apigw" {
   source = "./apigw"
 
