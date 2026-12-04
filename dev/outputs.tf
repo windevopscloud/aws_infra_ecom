@@ -48,3 +48,11 @@ output "mongo_hosts" {
 output "mongo_user_secret_arns" {
   value = module.mongo.user_secret_arns
 }
+
+output "rabbitmq_host" {
+  value = module.rabbitmq.host
+}
+
+output "rabbitmq_user_secret_arns" {
+  value = module.rabbitmq.user_secret_arns
+}

@@ -443,3 +443,79 @@ mongo_users = {
     roles   = [{ name = "readWrite", db = "ecom_backoffice" }]
   }
 }
+
+# ---- RabbitMQ (Cluster Operator, 3 nodes, TLS only) ----
+# Images (mirror/images.json) are in ECR as <account>.dkr.ecr.<region>.amazonaws.com/<repository>:<tag>
+rabbitmq_namespace = "rabbitmq"
+rabbitmq_operator = {
+  release_name     = "rabbitmq-operator"
+  chart_repository = "oci://registry-1.docker.io/bitnamicharts"
+  chart_name       = "rabbitmq-cluster-operator"
+  chart_version    = "4.4.34"
+  replicas         = 1
+  resources = {
+    requests = { cpu = "100m", memory = "128Mi" }
+    limits   = { memory = "256Mi" }
+  }
+  helm_wait          = true
+  helm_timeout       = 600
+  pull_policy        = "IfNotPresent"
+  cluster_operator   = { repository = "rabbitmq-cluster-operator", tag = "2.16.1-debian-12-r0" }
+  rabbitmq           = { repository = "rabbitmq", tag = "4.1.3-management" }
+  credential_updater = { repository = "rabbitmq-credential-updater", tag = "1.0.8-debian-12-r0" }
+}
+rabbitmq_storage_class = {
+  create          = true
+  name            = "gp3-rabbitmq"
+  provisioner     = "ebs.csi.aws.com"
+  volume_type     = "gp3"
+  encrypted       = true
+  fs_type         = "ext4"
+  reclaim_policy  = "Delete"
+  binding_mode    = "WaitForFirstConsumer"
+  allow_expansion = true
+}
+rabbitmq_cluster = {
+  name                = "ecom-rabbitmq"
+  replicas            = 3
+  node_selector       = { "eks.amazonaws.com/nodegroup" = "ecom-eks-cluster-nodegroup" }
+  spread_topology_key = "kubernetes.io/hostname"
+  storage_size        = "10Gi"
+  resources = {
+    requests = { cpu = "250m", memory = "1Gi" }
+    limits   = { memory = "1Gi" }
+  }
+  additional_config = "" # extra rabbitmq.conf lines, one per line
+  vhosts            = ["ecom"]
+  tls = {
+    rsa_bits         = 2048
+    ca_valid_hours   = 87600
+    cert_valid_hours = 8760
+  }
+  password_length      = 32
+  secret_prefix        = "ecom/dev/rabbitmq"
+  secret_recovery_days = 0
+}
+# One user per service that uses queues (add a line per service); admin is for the management UI and operations
+rabbitmq_users = {
+  admin = {
+    tags        = ["administrator"]
+    permissions = [{ vhost = "ecom", configure = ".*", write = ".*", read = ".*" }]
+  }
+  order = {
+    tags        = []
+    permissions = [{ vhost = "ecom", configure = ".*", write = ".*", read = ".*" }]
+  }
+  payment = {
+    tags        = []
+    permissions = [{ vhost = "ecom", configure = ".*", write = ".*", read = ".*" }]
+  }
+  delivery = {
+    tags        = []
+    permissions = [{ vhost = "ecom", configure = ".*", write = ".*", read = ".*" }]
+  }
+  notification = {
+    tags        = []
+    permissions = [{ vhost = "ecom", configure = ".*", write = ".*", read = ".*" }]
+  }
+}

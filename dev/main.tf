@@ -347,3 +347,18 @@ module "mongo" {
   # nodes and the EBS CSI driver must exist; the MongoDB images must already be in ECR
   depends_on = [module.eks]
 }
+
+# RabbitMQ cluster in EKS (Cluster Operator, TLS only, one user per service with passwords in Secrets Manager). Images must be mirrored first (mirror-images workflow)
+module "rabbitmq" {
+  source = "./rabbitmq"
+
+  aws_region    = var.aws_region
+  namespace     = var.rabbitmq_namespace
+  operator      = var.rabbitmq_operator
+  storage_class = var.rabbitmq_storage_class
+  cluster       = var.rabbitmq_cluster
+  users         = var.rabbitmq_users
+
+  # nodes and the EBS CSI driver must exist; the RabbitMQ images must already be in ECR
+  depends_on = [module.eks]
+}
