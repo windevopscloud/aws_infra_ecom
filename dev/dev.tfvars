@@ -609,3 +609,17 @@ cassandra_users = {
   driver       = { superuser = true }
   notification = { superuser = true }
 }
+
+# Service access to datastore secrets (names as created by the datastore modules)
+service_access_namespace = "ecom"
+service_access = {
+  catalog      = { secrets = ["ecom/dev/mongo/catalog", "ecom/dev/redis"] }
+  cart         = { secrets = ["ecom/dev/redis"] }
+  order        = { secrets = ["ecom/dev/rabbitmq/order", "ecom/dev/cassandra/order", "ecom/dev/redis"] }
+  payment      = { secrets = ["ecom/dev/rabbitmq/payment"] }
+  inventory    = { secrets = [] }
+  delivery     = { secrets = ["ecom/dev/rabbitmq/delivery", "ecom/dev/cassandra/delivery"] }
+  driver       = { secrets = ["ecom/dev/cassandra/driver"] }
+  notification = { secrets = ["ecom/dev/mongo/notification", "ecom/dev/rabbitmq/notification", "ecom/dev/cassandra/notification"] }
+  backoffice   = { secrets = ["ecom/dev/mongo/backoffice"] }
+}

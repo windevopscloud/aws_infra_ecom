@@ -834,3 +834,15 @@ variable "cassandra_users" {
   }))
   description = "One login per service. Each gets a password in Secrets Manager under <secret_prefix>/<user>. Grants on keyspaces are done later, when the services create theirs"
 }
+
+variable "service_access_namespace" {
+  description = "Kubernetes namespace of the ecom services (service accounts are named after the services)"
+  type        = string
+}
+
+variable "service_access" {
+  description = "Per service: Secrets Manager secret names its pods may read"
+  type = map(object({
+    secrets = list(string)
+  }))
+}

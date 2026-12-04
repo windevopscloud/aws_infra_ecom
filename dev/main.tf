@@ -380,3 +380,20 @@ module "cassandra" {
   # nodes and the EBS CSI driver must exist; the Cassandra images must already be in ECR
   depends_on = [module.eks]
 }
+
+# One IAM role per service so its pods read only their own datastore secrets (IRSA); the deploy workflow attaches the role to the service account
+module "service_access" {
+  source = "./service_access"
+
+  aws_region        = var.aws_region
+  cluster_name      = module.eks.cluster_name
+  oidc_provider_arn = module.eks.oidc_provider_arn
+  oidc_provider_url = module.eks.oidc_provider_url
+  namespace         = var.service_access_namespace
+  services          = var.service_access
+
+  tags = {
+    Environment = "ecom-${var.environment}"
+    Terraform   = "true"
+  }
+}
