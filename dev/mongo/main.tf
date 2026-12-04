@@ -214,6 +214,7 @@ locals {
           template = {
             spec = {
               nodeSelector = var.cluster.node_selector
+              tolerations  = var.cluster.tolerations
               # one member per node
               affinity = {
                 podAntiAffinity = {
@@ -226,6 +227,11 @@ locals {
               containers = [
                 { name = "mongod", resources = var.cluster.mongod_resources },
                 { name = "mongodb-agent", resources = var.cluster.agent_resources },
+              ]
+              # the operator adds two init containers that request 500m CPU each by default: shrink them
+              initContainers = [
+                { name = "mongod-posthook", resources = var.cluster.init_resources },
+                { name = "mongodb-agent-readinessprobe", resources = var.cluster.init_resources },
               ]
             }
           }

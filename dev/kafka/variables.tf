@@ -38,12 +38,18 @@ variable "storage_class" {
 
 variable "cluster" {
   type = object({
-    name                 = string
-    node_pool_name       = string
-    kafka_version        = string
-    replicas             = number
-    roles                = list(string)
-    node_selector        = map(string)
+    name           = string
+    node_pool_name = string
+    kafka_version  = string
+    replicas       = number
+    roles          = list(string)
+    node_selector  = map(string)
+    tolerations = list(object({
+      key      = string
+      operator = string
+      value    = string
+      effect   = string
+    }))
     spread_topology_key  = string
     storage_size         = string
     storage_delete_claim = bool

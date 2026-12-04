@@ -245,6 +245,7 @@ locals {
             template = {
               spec = {
                 nodeSelector = var.cluster.node_selector
+                tolerations  = var.cluster.tolerations
                 volumes = [{
                   name   = "definitions"
                   secret = { secretName = kubernetes_secret_v1.definitions.metadata[0].name }

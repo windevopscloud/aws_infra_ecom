@@ -56,7 +56,7 @@ module "tools" {
   }
 }
 
-# Nodes beyond the 3 managed ones: pools are defined in var.karpenter_nodepools (general, stable)
+# Nodes beyond the 3 managed ones: pools are defined in var.karpenter_nodepools (general, stateful, platform)
 module "karpenter" {
   source = "./karpenter"
 

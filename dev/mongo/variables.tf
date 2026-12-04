@@ -61,11 +61,17 @@ variable "storage_class" {
 
 variable "cluster" {
   type = object({
-    name                = string
-    mongodb_version     = string
-    members             = number
-    port                = number
-    node_selector       = map(string)
+    name            = string
+    mongodb_version = string
+    members         = number
+    port            = number
+    node_selector   = map(string)
+    tolerations = list(object({
+      key      = string
+      operator = string
+      value    = string
+      effect   = string
+    }))
     spread_topology_key = string
     data_volume_size    = string
     logs_volume_size    = string
@@ -74,6 +80,10 @@ variable "cluster" {
       limits   = map(string)
     })
     agent_resources = object({
+      requests = map(string)
+      limits   = map(string)
+    })
+    init_resources = object({
       requests = map(string)
       limits   = map(string)
     })

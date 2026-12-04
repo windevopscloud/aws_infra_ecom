@@ -45,9 +45,15 @@ variable "storage_class" {
 
 variable "cluster" {
   type = object({
-    name                = string
-    replicas            = number
-    node_selector       = map(string)
+    name          = string
+    replicas      = number
+    node_selector = map(string)
+    tolerations = list(object({
+      key      = string
+      operator = string
+      value    = string
+      effect   = string
+    }))
     spread_topology_key = string
     storage_size        = string
     resources = object({

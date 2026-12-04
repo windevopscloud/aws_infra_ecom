@@ -43,13 +43,13 @@ karpenter_ami_alias                            = "al2023@latest"
 karpenter_node_volume_size                     = 20
 
 # Sandbox limits: only t3/t3a up to medium, m4.large, m5.large; max 9 instances in the account (6 already used:
-# 2 runners, tools box, 3 system nodes). cpu limits below allow at most 3 extra m5.large-size nodes.
+# 1 runner, tools box, 3 system nodes; the system nodes go to 2 later). Layout: 2 system + stateful 1 + platform 3 + general up to 1.
 karpenter_nodepools = {
   # apps and other stateless pods; no taint, so pods without special settings land here
   general = {
     capacity_types       = ["spot", "on-demand"] # set ["on-demand"] if the sandbox refuses spot
     instance_types       = ["m5.large", "m4.large", "t3.medium", "t3a.medium"]
-    cpu_limit            = 4
+    cpu_limit            = 2 # at most 1 extra node for service overflow
     consolidation_policy = "WhenEmptyOrUnderutilized"
     consolidate_after    = "5m"
     expire_after         = "720h"
@@ -57,16 +57,28 @@ karpenter_nodepools = {
     taints               = []
   }
 
-  # Cassandra, Kafka, RabbitMQ, Redis, Prometheus, Grafana, Loki: on-demand only, tainted
-  stable = {
+  # Cassandra and metrics (Prometheus, Grafana): 1 node, on-demand only, tainted
+  stateful = {
     capacity_types       = ["on-demand"] # keep on-demand: stateful workloads
     instance_types       = ["m5.large", "m4.large"]
     cpu_limit            = 2
     consolidation_policy = "WhenEmpty" # never move stateful pods just to save money
     consolidate_after    = "5m"
     expire_after         = "720h"
-    labels               = { node-pool = "stable" }
+    labels               = { node-pool = "stateful" }
     taints               = [{ key = "workload", value = "stateful", effect = "NoSchedule" }]
+  }
+
+  # Kafka, RabbitMQ, Mongo (one pod each per node) plus logs and traces: 3 nodes, on-demand only, tainted
+  platform = {
+    capacity_types       = ["on-demand"]
+    instance_types       = ["m5.large", "m4.large"]
+    cpu_limit            = 6
+    consolidation_policy = "WhenEmpty"
+    consolidate_after    = "5m"
+    expire_after         = "720h"
+    labels               = { node-pool = "platform" }
+    taints               = [{ key = "workload", value = "platform", effect = "NoSchedule" }]
   }
 }
 
@@ -274,7 +286,8 @@ kafka_cluster = {
   kafka_version        = "4.2.0"
   replicas             = 3
   roles                = ["controller", "broker"]
-  node_selector        = { "eks.amazonaws.com/nodegroup" = "ecom-eks-cluster-nodegroup" } # check: kubectl get nodes -L eks.amazonaws.com/nodegroup
+  node_selector        = { "node-pool" = "platform" }
+  tolerations          = [{ key = "workload", operator = "Equal", value = "platform", effect = "NoSchedule" }]
   spread_topology_key  = "kubernetes.io/hostname"
   storage_size         = "20Gi"
   storage_delete_claim = true # dev: volumes are removed with the cluster
@@ -424,9 +437,11 @@ mongo_cluster = {
   mongodb_version     = "8.0.4" # image tag in ECR is <version>-<image_type>, e.g. 8.0.4-ubi8
   members             = 3
   port                = 27017
-  node_selector       = { "eks.amazonaws.com/nodegroup" = "ecom-eks-cluster-nodegroup" }
+  node_selector       = { "node-pool" = "platform" }
+  tolerations         = [{ key = "workload", operator = "Equal", value = "platform", effect = "NoSchedule" }]
   spread_topology_key = "kubernetes.io/hostname"
   data_volume_size    = "10Gi"
+  logs_volume_size    = "2Gi" # the operator adds a logs claim; it needs the storage class too
   mongod_resources = {
     requests = { cpu = "200m", memory = "512Mi" }
     limits   = { memory = "1Gi" }
@@ -434,6 +449,11 @@ mongo_cluster = {
   agent_resources = {
     requests = { cpu = "50m", memory = "128Mi" }
     limits   = { memory = "512Mi" }
+  }
+  # operator init containers default to 500m CPU each: shrink so the pod fits
+  init_resources = {
+    requests = { cpu = "10m", memory = "32Mi" }
+    limits   = { memory = "128Mi" }
   }
   tls = {
     rsa_bits         = 2048
@@ -443,7 +463,6 @@ mongo_cluster = {
   password_length      = 32
   secret_prefix        = "ecom/dev/mongo"
   secret_recovery_days = 0
-  logs_volume_size     = "2Gi"
 }
 # One SCRAM user per service that stores documents in Mongo (add a line per service); admin is for operations only
 mongo_users = {
@@ -502,7 +521,8 @@ rabbitmq_storage_class = {
 rabbitmq_cluster = {
   name                = "ecom-rabbitmq"
   replicas            = 3
-  node_selector       = { "eks.amazonaws.com/nodegroup" = "ecom-eks-cluster-nodegroup" }
+  node_selector       = { "node-pool" = "platform" }
+  tolerations         = [{ key = "workload", operator = "Equal", value = "platform", effect = "NoSchedule" }]
   spread_topology_key = "kubernetes.io/hostname"
   storage_size        = "10Gi"
   resources = {
@@ -585,8 +605,8 @@ cassandra_cluster = {
   server_version = "4.1.7" # image tag in ECR is 4.1.7-ubi; client TLS from PEM needs 4.1 or newer
   size           = 1
   port           = 9042
-  # stateful nodes provided by Karpenter (the "stable" pool is tainted workload=stateful); the three system nodes have no CPU left
-  node_selector = { "node-pool" = "stable" }
+  # stateful nodes provided by Karpenter (the "stateful" pool is tainted workload=stateful); the system nodes have no CPU left
+  node_selector = { "node-pool" = "stateful" }
   tolerations   = [{ key = "workload", operator = "Equal", value = "stateful", effect = "NoSchedule" }]
   resources = {
     requests = { cpu = "500m", memory = "2Gi" }

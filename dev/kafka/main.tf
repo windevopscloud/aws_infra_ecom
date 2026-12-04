@@ -85,6 +85,7 @@ locals {
             }
           }
           nodeSelector = var.cluster.node_selector
+          tolerations  = var.cluster.tolerations
         }
       }
     }

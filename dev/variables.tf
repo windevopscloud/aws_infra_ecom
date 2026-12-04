@@ -474,12 +474,18 @@ variable "kafka_storage_class" {
 
 variable "kafka_cluster" {
   type = object({
-    name                 = string
-    node_pool_name       = string
-    kafka_version        = string
-    replicas             = number
-    roles                = list(string)
-    node_selector        = map(string)
+    name           = string
+    node_pool_name = string
+    kafka_version  = string
+    replicas       = number
+    roles          = list(string)
+    node_selector  = map(string)
+    tolerations = list(object({
+      key      = string
+      operator = string
+      value    = string
+      effect   = string
+    }))
     spread_topology_key  = string
     storage_size         = string
     storage_delete_claim = bool
@@ -639,11 +645,17 @@ variable "mongo_storage_class" {
 
 variable "mongo_cluster" {
   type = object({
-    name                = string
-    mongodb_version     = string
-    members             = number
-    port                = number
-    node_selector       = map(string)
+    name            = string
+    mongodb_version = string
+    members         = number
+    port            = number
+    node_selector   = map(string)
+    tolerations = list(object({
+      key      = string
+      operator = string
+      value    = string
+      effect   = string
+    }))
     spread_topology_key = string
     data_volume_size    = string
     logs_volume_size    = string
@@ -652,6 +664,10 @@ variable "mongo_cluster" {
       limits   = map(string)
     })
     agent_resources = object({
+      requests = map(string)
+      limits   = map(string)
+    })
+    init_resources = object({
       requests = map(string)
       limits   = map(string)
     })
@@ -721,9 +737,15 @@ variable "rabbitmq_storage_class" {
 
 variable "rabbitmq_cluster" {
   type = object({
-    name                = string
-    replicas            = number
-    node_selector       = map(string)
+    name          = string
+    replicas      = number
+    node_selector = map(string)
+    tolerations = list(object({
+      key      = string
+      operator = string
+      value    = string
+      effect   = string
+    }))
     spread_topology_key = string
     storage_size        = string
     resources = object({
