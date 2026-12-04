@@ -13,3 +13,14 @@ output "oidc_provider_arn" {
 output "bundles_bucket" {
   value = module.tools.bundles_bucket
 }
+
+# Add these as CNAME records at the DNS provider (host = the key, target = the value)
+output "dns_cname_api" {
+  description = "Public API Gateway custom domain -> regional domain name"
+  value       = module.apigw.regional_domain_names
+}
+
+output "dns_cname_auth" {
+  description = "Cognito custom domains -> CloudFront distribution"
+  value       = module.cognito.auth_domain_cnames
+}
