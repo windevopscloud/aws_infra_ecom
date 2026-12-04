@@ -75,8 +75,16 @@ locals {
       jvmOptions = var.cluster.jvm_options
       template = {
         pod = {
-          # one broker per node
+          # Strimzi has no nodeSelector in the pod template: pin the pool with node affinity (from var.cluster.node_selector)
           affinity = {
+            nodeAffinity = {
+              requiredDuringSchedulingIgnoredDuringExecution = {
+                nodeSelectorTerms = [{
+                  matchExpressions = [for k, v in var.cluster.node_selector : { key = k, operator = "In", values = [v] }]
+                }]
+              }
+            }
+            # one broker per node
             podAntiAffinity = {
               requiredDuringSchedulingIgnoredDuringExecution = [{
                 topologyKey   = var.cluster.spread_topology_key
@@ -84,8 +92,7 @@ locals {
               }]
             }
           }
-          nodeSelector = var.cluster.node_selector
-          tolerations  = var.cluster.tolerations
+          tolerations = var.cluster.tolerations
         }
       }
     }
