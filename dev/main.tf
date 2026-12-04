@@ -300,3 +300,19 @@ module "kafka" {
   # nodes and the EBS CSI driver must exist; the operator and Kafka images must already be in ECR
   depends_on = [module.eks]
 }
+
+# PostgreSQL for the services that need a relational database (TLS required, password kept in Secrets Manager)
+module "rds" {
+  source = "./rds"
+
+  environment                = var.environment
+  vpc_id                     = local.vpc_id
+  subnet_ids                 = local.private_subnets
+  allowed_security_group_ids = [module.eks.node_security_group_id]
+  config                     = var.rds_config
+
+  tags = {
+    Environment = "ecom-${var.environment}"
+    Terraform   = "true"
+  }
+}

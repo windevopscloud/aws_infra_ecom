@@ -24,3 +24,11 @@ output "dns_cname_auth" {
   description = "Cognito custom domains -> CloudFront distribution"
   value       = module.cognito.auth_domain_cnames
 }
+
+output "rds_address" {
+  value = module.rds.address
+}
+
+output "rds_master_secret_arn" {
+  value = module.rds.master_secret_arn
+}

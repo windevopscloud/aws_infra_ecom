@@ -254,7 +254,7 @@ kafka_cluster = {
   roles                = ["controller", "broker"]
   node_selector        = { "eks.amazonaws.com/nodegroup" = "ecom-eks-cluster-nodegroup" } # check: kubectl get nodes -L eks.amazonaws.com/nodegroup
   spread_topology_key  = "kubernetes.io/hostname"
-  storage_size         = "10Gi"
+  storage_size         = "20Gi"
   storage_delete_claim = true # dev: volumes are removed with the cluster
   resources = {
     requests = { cpu = "250m", memory = "1Gi" }
@@ -312,4 +312,32 @@ kafka_users = {
     { resource_type = "topic", name = "ecom.", pattern_type = "prefix", operations = ["Read", "Describe"] },
     { resource_type = "group", name = "notification-", pattern_type = "prefix", operations = ["Read"] }
   ] }
+}
+
+# ---- RDS ----
+rds_config = {
+  identifier             = "ecom-dev-pg"
+  engine                 = "postgres"
+  storage_encrypted      = true
+  publicly_accessible    = false
+  manage_master_password = true
+  copy_tags_to_snapshot  = true
+  engine_version         = "16"
+  parameter_group_family = "postgres16"
+  instance_class         = "db.t4g.small"
+  allocated_storage      = 20
+  max_allocated_storage  = 50
+  storage_type           = "gp3"
+  multi_az               = false
+  db_name                = "ecom"
+  master_username        = "ecomadmin"
+  port                   = 5432
+  ca_cert_identifier     = "rds-ca-rsa2048-g1"
+  force_ssl              = true
+  backup_retention_days  = 1
+  deletion_protection    = false
+  skip_final_snapshot    = true
+  apply_immediately      = true
+  auto_minor_upgrade     = true
+  parameters             = {}
 }
