@@ -61,6 +61,6 @@ jobs:
             docker login --username AWS --password-stdin "$REGISTRY"
           docker pull --platform linux/amd64 "$SRC"
           docker tag "$SRC" "$DST"
-          docker push "$DST"
+          docker push --platform linux/amd64 "$DST"
           docker logout "$REGISTRY" || true
           echo "Mirrored ${DST}" >> "$GITHUB_STEP_SUMMARY"
