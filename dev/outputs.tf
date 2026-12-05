@@ -25,6 +25,11 @@ output "dns_cname_auth" {
   value       = module.cognito.auth_domain_cnames
 }
 
+output "dns_cname_sites" {
+  description = "Public site custom domains (grafana-ecom, ...) -> regional domain name"
+  value       = module.apigw.site_domain_names
+}
+
 output "rds_address" {
   value = module.rds.address
 }
