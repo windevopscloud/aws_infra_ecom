@@ -68,7 +68,7 @@ resource "aws_cognito_user_pool_client" "web" {
   generate_secret                      = false
   allowed_oauth_flows_user_pool_client = true
   allowed_oauth_flows                  = ["code"]
-  allowed_oauth_scopes                 = concat(["openid", "email", "profile", "phone"], [for s in each.value.web_client.scopes : "${aws_cognito_resource_server.this[each.key].identifier}/${s}"])
+  allowed_oauth_scopes                 = concat(["openid", "email", "profile", "phone", "aws.cognito.signin.user.admin"], [for s in each.value.web_client.scopes : "${aws_cognito_resource_server.this[each.key].identifier}/${s}"])
   supported_identity_providers         = ["COGNITO"]
   callback_urls                        = each.value.web_client.callback_urls
   logout_urls                          = each.value.web_client.logout_urls
