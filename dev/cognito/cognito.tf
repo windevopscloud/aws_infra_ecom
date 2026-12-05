@@ -73,7 +73,7 @@ resource "aws_cognito_user_pool_client" "web" {
   callback_urls                        = each.value.web_client.callback_urls
   logout_urls                          = each.value.web_client.logout_urls
   explicit_auth_flows                  = ["ALLOW_REFRESH_TOKEN_AUTH"]
-  prevent_user_existence_errors        = "ENABLED"
+  prevent_user_existence_errors        = "LEGACY" # lets the storefront say "no account found" on password reset (a practice project; keep ENABLED in production)
 
   access_token_validity = each.value.web_client.token_minutes
   id_token_validity     = each.value.web_client.token_minutes
