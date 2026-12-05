@@ -11,6 +11,8 @@ resource "aws_api_gateway_deployment" "this" {
       [for k, i in aws_api_gateway_integration.route_proxy : i.uri if local.routes[k].api == each.key],
       [for k, i in aws_api_gateway_integration.open : i.uri if local.open_routes[k].api == each.key],
       each.value.private ? local.vpce_id : "",
+      each.value.cors_origin,
+      [for k, r in aws_api_gateway_integration_response.cors : r.id if local.cors_resources[k].api == each.key],
     ]))
   }
 
@@ -23,6 +25,9 @@ resource "aws_api_gateway_deployment" "this" {
     aws_api_gateway_integration.route_proxy,
     aws_api_gateway_integration.open,
     aws_api_gateway_rest_api_policy.private,
+    aws_api_gateway_integration_response.cors,
+    aws_api_gateway_gateway_response.cors_4xx,
+    aws_api_gateway_gateway_response.cors_5xx,
   ]
 }
 

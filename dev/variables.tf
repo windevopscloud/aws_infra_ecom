@@ -362,6 +362,7 @@ variable "apigw_apis" {
     routes         = map(string)
     open_routes    = list(string)
     waf_rate_limit = optional(number)
+    cors_origin    = optional(string)
     rate           = number
     burst          = number
   }))
@@ -1020,4 +1021,14 @@ variable "apigw_sites" {
     burst           = number
   }))
   description = "Public sites without Cognito, for example Grafana. gateway is a key of istio_gateways (its host is where the traffic goes), upstream_prefix the path on it, allowed_cidrs limits who can reach the site (empty = open)"
+}
+
+# ---- Stripe (test mode) ----
+variable "stripe" {
+  type = object({
+    secret_name          = string
+    secret_recovery_days = number
+    placeholder          = string
+  })
+  description = "Secrets Manager secret with the Stripe keys read by the payment service. Terraform creates it with placeholders; put the real test keys in with put-secret-value"
 }

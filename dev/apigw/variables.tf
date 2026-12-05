@@ -23,10 +23,11 @@ variable "apis" {
     routes         = map(string)
     open_routes    = list(string)
     waf_rate_limit = optional(number)
+    cors_origin    = optional(string)
     rate           = number
     burst          = number
   }))
-  description = "One REST API per key. routes: path name => Cognito scope required. open_routes: paths with no Cognito (webhooks)"
+  description = "One REST API per key. routes: path name => Cognito scope required. open_routes: paths with no Cognito (webhooks). cors_origin: browser origin allowed to call the API (the OPTIONS preflight is answered without a token)"
 }
 
 variable "api_base_path" {

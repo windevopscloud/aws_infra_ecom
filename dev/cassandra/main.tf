@@ -113,6 +113,11 @@ resource "kubernetes_secret_v1" "superuser" {
     username = var.cluster.superuser_name
     password = random_password.superuser.result
   }
+
+  # cass-operator adds its own watched label and annotation to these secrets
+  lifecycle {
+    ignore_changes = [metadata[0].annotations, metadata[0].labels]
+  }
 }
 
 resource "random_password" "user" {
@@ -132,6 +137,11 @@ resource "kubernetes_secret_v1" "user" {
   data = {
     username = each.key
     password = random_password.user[each.key].result
+  }
+
+  # cass-operator adds its own watched label and annotation to these secrets
+  lifecycle {
+    ignore_changes = [metadata[0].annotations, metadata[0].labels]
   }
 }
 

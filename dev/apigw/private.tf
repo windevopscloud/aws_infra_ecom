@@ -40,9 +40,9 @@ resource "aws_api_gateway_rest_api_policy" "private" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
-      { Effect = "Allow", Principal = "*", Action = "execute-api:Invoke", Resource = "execute-api:/*" },
+      { Effect = "Allow", Principal = "*", Action = "execute-api:Invoke", Resource = "${aws_api_gateway_rest_api.this[each.key].execution_arn}/*" },
       {
-        Effect    = "Deny", Principal = "*", Action = "execute-api:Invoke", Resource = "execute-api:/*",
+        Effect    = "Deny", Principal = "*", Action = "execute-api:Invoke", Resource = "${aws_api_gateway_rest_api.this[each.key].execution_arn}/*",
         Condition = { StringNotEquals = { "aws:SourceVpce" = local.vpce_id } }
       }
     ]
@@ -71,6 +71,11 @@ resource "aws_api_gateway_domain_name" "private" {
       }
     ]
   })
+
+  # API Gateway stores this policy with the domain ARN in place of execute-api:/*, which showed as a change on every plan
+  lifecycle {
+    ignore_changes = [policy]
+  }
 }
 
 resource "aws_api_gateway_domain_name_access_association" "private" {

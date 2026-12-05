@@ -413,6 +413,18 @@ module "service_access" {
   }
 }
 
+# Stripe test keys (secret only; the payment service reads it through its IAM role)
+module "stripe" {
+  source = "./stripe"
+
+  config = var.stripe
+
+  tags = {
+    Environment = "ecom-${var.environment}"
+    Terraform   = "true"
+  }
+}
+
 # Metrics: Prometheus, kube-state-metrics, node-exporter and Grafana on the stateful node. Images must be mirrored first (mirror-images workflow)
 module "observability" {
   source = "./observability"

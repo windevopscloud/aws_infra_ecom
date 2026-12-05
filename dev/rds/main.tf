@@ -45,7 +45,7 @@ resource "aws_db_parameter_group" "this" {
     content {
       name         = parameter.key
       value        = parameter.value
-      apply_method = "immediate"
+      apply_method = parameter.key == "rds.force_ssl" ? "pending-reboot" : "immediate"
     }
   }
 

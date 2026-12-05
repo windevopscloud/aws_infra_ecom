@@ -192,7 +192,7 @@ cognito_pools = {
   }
 }
 
-# API Gateways (keys match istio_gateways: ext = public extsvc-ecom, int = private intsvc-ecom)
+# API Gateways (keys match istio_gateways: ext = customers, extsvc-ecom; int = staff, intsvc-ecom; both public, Cognito protected)
 apigw_apis = {
   ext = {
     pool           = "customers"
@@ -205,13 +205,16 @@ apigw_apis = {
     burst          = 100
   }
   int = {
-    pool        = "staff"
-    cert_ssm    = "/ecom-dev/acm/intapi-cert-arn"
-    private     = true
-    routes      = { backoffice = "backoffice.write", inventory = "inventory.write", order = "order.write", delivery = "delivery.write", driver = "driver.write", notification = "notification.write" }
-    open_routes = []
-    rate        = 50
-    burst       = 100
+    pool     = "staff"
+    cert_ssm = "/ecom-dev/acm/intapi-cert-arn"
+    # public so the admin UI (admin-ecom) can call it from a browser; every call still needs a staff Cognito token with the right scope
+    private        = false
+    waf_rate_limit = 500
+    cors_origin    = "https://admin-ecom.windevopscloud.com"
+    routes         = { backoffice = "backoffice.write", inventory = "inventory.write", order = "order.write", delivery = "delivery.write", driver = "driver.write", notification = "notification.write" }
+    open_routes    = []
+    rate           = 50
+    burst          = 100
   }
 }
 apigw_api_base_path               = "api"
@@ -234,6 +237,17 @@ apigw_sites = {
     upstream_prefix = "grafana"
     waf_rate_limit  = 500
     allowed_cidrs   = [] # empty = open to the internet; put your public IP as "x.x.x.x/32" to lock it down
+    rate            = 20
+    burst           = 40
+  }
+  # Admin UI: served by the backoffice service (/ui) through the int Istio ingress gateway. The API it calls is intsvc-ecom (Cognito staff pool)
+  admin = {
+    host            = "admin-ecom.windevopscloud.com"
+    gateway         = "int"
+    cert_ssm        = "/ecom-dev/acm/extapi-cert-arn" # the same wildcard certificate
+    upstream_prefix = "ui"
+    waf_rate_limit  = 500
+    allowed_cidrs   = [] # empty = open to the internet (the login is the protection); "x.x.x.x/32" locks it to your IP
     rate            = 20
     burst           = 40
   }
@@ -267,6 +281,8 @@ istio_service_routes = {
     { prefix = "/api/delivery", service = "delivery", namespace = "ecom", port = 8080 },
     { prefix = "/api/driver", service = "driver", namespace = "ecom", port = 8080 },
     { prefix = "/api/notification", service = "notification", namespace = "ecom", port = 8080 },
+    # Admin UI (site admin-ecom in apigw_sites): static page served by the backoffice service
+    { prefix = "/ui", service = "backoffice", namespace = "ecom", port = 8080 },
   ]
 }
 
@@ -655,7 +671,7 @@ service_access = {
   catalog      = { secrets = ["ecom/dev/mongo/catalog", "ecom/dev/redis"] }
   cart         = { secrets = ["ecom/dev/redis"] }
   order        = { secrets = ["ecom/dev/postgres/order", "ecom/dev/rabbitmq/order", "ecom/dev/cassandra/order", "ecom/dev/redis"] }
-  payment      = { secrets = ["ecom/dev/postgres/payment", "ecom/dev/rabbitmq/payment"] }
+  payment      = { secrets = ["ecom/dev/postgres/payment", "ecom/dev/rabbitmq/payment", "ecom/dev/stripe"] }
   inventory    = { secrets = ["ecom/dev/postgres/inventory"] }
   delivery     = { secrets = ["ecom/dev/rabbitmq/delivery", "ecom/dev/cassandra/delivery"] }
   driver       = { secrets = ["ecom/dev/cassandra/driver"] }
@@ -768,4 +784,12 @@ observability_stack = {
     secret_name          = "ecom/dev/grafana/admin"
     secret_recovery_days = 0
   }
+}
+
+# Stripe test keys: the secret is created with placeholders. Then run
+#   aws secretsmanager put-secret-value --secret-id ecom/dev/stripe --secret-string '{"secret_key":"sk_test_...","publishable_key":"pk_test_...","webhook_secret":"whsec_..."}'
+stripe = {
+  secret_name          = "ecom/dev/stripe"
+  secret_recovery_days = 0
+  placeholder          = "not-set"
 }
