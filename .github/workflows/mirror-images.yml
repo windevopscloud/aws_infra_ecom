@@ -58,7 +58,10 @@ jobs:
           DST="${REGISTRY}/${REPO}:${TAG}"
 
           aws ecr get-login-password --region "$AWS_REGION" | \
-            docker login --username AWS --password-stdin "$REGISTRY"
-          docker buildx imagetools create --tag "$DST" "$SRC"
+          docker login --username AWS --password-stdin "$REGISTRY"
+          command -v skopeo >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq skopeo; }
+          skopeo copy --override-os linux --override-arch amd64 \
+          "docker://${SRC}" "docker://${DST}" \
+          --dest-creds "AWS:$(aws ecr get-login-password --region "$AWS_REGION")"
           docker logout "$REGISTRY" || true
           echo "Mirrored ${DST}" >> "$GITHUB_STEP_SUMMARY"
