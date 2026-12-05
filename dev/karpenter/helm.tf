@@ -1,25 +1,27 @@
 # CRDs come from their own chart so their lifecycle is separate from the controller
 resource "helm_release" "crd" {
-  name       = "karpenter-crd"
-  namespace  = var.namespace
-  repository = var.chart_repository
-  chart      = "karpenter-crd"
-  version    = var.karpenter_version
-  wait       = true
-  timeout    = var.helm_timeout
+  name            = "karpenter-crd"
+  namespace       = var.namespace
+  repository      = var.chart_repository
+  chart           = "karpenter-crd"
+  version         = var.karpenter_version
+  wait            = true
+  cleanup_on_fail = true # a failed first install is removed, so the next run does not stop on "cannot re-use a name"
+  timeout         = var.helm_timeout
 }
 
 # The chart default keeps the controller off nodes that Karpenter created,
 # so it always runs on the managed nodes.
 resource "helm_release" "karpenter" {
-  name       = "karpenter"
-  namespace  = var.namespace
-  repository = var.chart_repository
-  chart      = "karpenter"
-  version    = var.karpenter_version
-  skip_crds  = true
-  wait       = true
-  timeout    = var.helm_timeout
+  name            = "karpenter"
+  namespace       = var.namespace
+  repository      = var.chart_repository
+  chart           = "karpenter"
+  version         = var.karpenter_version
+  skip_crds       = true
+  wait            = true
+  cleanup_on_fail = true # a failed first install is removed, so the next run does not stop on "cannot re-use a name"
+  timeout         = var.helm_timeout
 
   values = [yamlencode({
     replicas = var.replicas
@@ -60,11 +62,12 @@ resource "helm_release" "karpenter" {
 resource "helm_release" "nodepool" {
   for_each = var.nodepools
 
-  name      = "karpenter-nodepool-${each.key}"
-  namespace = var.namespace
-  chart     = "${path.module}/charts/nodepool"
-  wait      = true # on destroy, waits for Karpenter to drain and terminate its nodes before the controller goes
-  timeout   = var.helm_timeout
+  name            = "karpenter-nodepool-${each.key}"
+  namespace       = var.namespace
+  chart           = "${path.module}/charts/nodepool"
+  wait            = true # on destroy, waits for Karpenter to drain and terminate its nodes before the controller goes
+  cleanup_on_fail = true # a failed first install is removed, so the next run does not stop on "cannot re-use a name"
+  timeout         = var.helm_timeout
 
   values = [yamlencode({
     name                = each.key

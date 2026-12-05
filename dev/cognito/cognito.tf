@@ -19,6 +19,15 @@ resource "aws_cognito_user_pool" "this" {
   username_attributes      = each.value.self_signup ? ["email"] : null
   auto_verified_attributes = each.value.self_signup ? ["email"] : []
   tags                     = var.tags
+  mfa_configuration        = each.value.mfa
+
+  # MFA with an authenticator app (TOTP); no SMS, so there is no SMS cost or role to set up
+  dynamic "software_token_mfa_configuration" {
+    for_each = each.value.mfa == "OFF" ? [] : [1]
+    content {
+      enabled = true
+    }
+  }
 
   admin_create_user_config {
     allow_admin_create_user_only = !each.value.self_signup

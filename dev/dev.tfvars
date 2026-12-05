@@ -166,7 +166,7 @@ cognito_pools = {
     web_client = {
       name          = "web-customers"
       scopes        = ["catalog.read", "cart.write", "order.write", "payment.write", "delivery.read"]
-      callback_urls = ["https://ecom.windevopscloud.com/callback"]
+      callback_urls = ["https://ecom.windevopscloud.com/callback", "http://localhost:8765/callback"] # localhost: scripts/order_test.py in ecom_app
       logout_urls   = ["https://ecom.windevopscloud.com/"]
       token_minutes = 60
     }
@@ -189,6 +189,7 @@ cognito_pools = {
       token_minutes = 60
     }
     test_users = ["staff1"]
+    mfa        = "OPTIONAL" # staff can add an authenticator app (TOTP) at the sign-in page
   }
 }
 
@@ -199,7 +200,8 @@ apigw_apis = {
     cert_ssm       = "/ecom-dev/acm/extapi-cert-arn"
     private        = false
     routes         = { catalog = "catalog.read", cart = "cart.write", order = "order.write", payment = "payment.write", delivery = "delivery.read" }
-    open_routes    = ["stripe"] # POST /webhooks/stripe, no Cognito: the payment service checks the Stripe signature
+    open_routes    = ["stripe"]                        # POST /webhooks/stripe, no Cognito: the payment service checks the Stripe signature
+    cors_origin    = "https://ecom.windevopscloud.com" # the storefront calls this API from the browser
     waf_rate_limit = 1000
     rate           = 50
     burst          = 100
@@ -240,6 +242,17 @@ apigw_sites = {
     rate            = 20
     burst           = 40
   }
+  # Storefront: served by the catalog service (/shop) through the ext Istio ingress gateway. The API it calls is extsvc-ecom (Cognito customers pool)
+  shop = {
+    host            = "ecom.windevopscloud.com"
+    gateway         = "ext"
+    cert_ssm        = "/ecom-dev/acm/extapi-cert-arn" # the same wildcard certificate
+    upstream_prefix = "shop"
+    waf_rate_limit  = 500
+    allowed_cidrs   = [] # empty = open to the internet (shoppers sign in with Cognito)
+    rate            = 20
+    burst           = 40
+  }
   # Admin UI: served by the backoffice service (/ui) through the int Istio ingress gateway. The API it calls is intsvc-ecom (Cognito staff pool)
   admin = {
     host            = "admin-ecom.windevopscloud.com"
@@ -271,6 +284,8 @@ istio_service_routes = {
     { prefix = "/api/payment", service = "payment", namespace = "ecom", port = 8080 },
     { prefix = "/api/delivery", service = "delivery", namespace = "ecom", port = 8080 },
     { prefix = "/webhooks/stripe", service = "payment", namespace = "ecom", port = 8080 },
+    # Storefront (site shop in apigw_sites): static page served by the catalog service
+    { prefix = "/shop", service = "catalog", namespace = "ecom", port = 8080 },
     # Grafana (site grafana-ecom in apigw_sites): /grafana/x on the Istio ingress gateway becomes /x, with the public host name as Host header
     { prefix = "/grafana/", service = "grafana", namespace = "observability", port = 80, rewrite = "/", authority = "grafana-ecom.windevopscloud.com" },
   ]

@@ -11,13 +11,14 @@ resource "aws_ec2_tag" "internal_elb" {
 }
 
 resource "helm_release" "lbc" {
-  name       = "aws-load-balancer-controller"
-  namespace  = var.namespace
-  repository = var.chart_repository
-  chart      = "aws-load-balancer-controller"
-  version    = var.chart_version
-  wait       = true
-  timeout    = var.helm_timeout
+  name            = "aws-load-balancer-controller"
+  namespace       = var.namespace
+  repository      = var.chart_repository
+  chart           = "aws-load-balancer-controller"
+  version         = var.chart_version
+  wait            = true
+  cleanup_on_fail = true # a failed first install is removed, so the next run does not stop on "cannot re-use a name"
+  timeout         = var.helm_timeout
 
   set = [
     { name = "clusterName", value = var.cluster_name },

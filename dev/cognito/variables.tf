@@ -32,6 +32,7 @@ variable "pools" {
       token_minutes = number
     })
     test_users = list(string)
+    mfa        = optional(string, "OFF")
   }))
   description = "One user pool per key. self_signup = true lets people register themselves (customers); false means admin-created users only (staff)"
 }

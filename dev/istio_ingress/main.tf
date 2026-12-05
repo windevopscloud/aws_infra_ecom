@@ -72,11 +72,12 @@ resource "aws_iam_role_policy" "gw_secret" {
 resource "helm_release" "spc" {
   for_each = var.gateways
 
-  name      = "${each.value.release_name}-spc"
-  namespace = kubernetes_namespace_v1.gw[each.key].metadata[0].name
-  chart     = "${path.module}/charts/spc"
-  wait      = true
-  timeout   = var.helm_timeout
+  name            = "${each.value.release_name}-spc"
+  namespace       = kubernetes_namespace_v1.gw[each.key].metadata[0].name
+  chart           = "${path.module}/charts/spc"
+  wait            = true
+  cleanup_on_fail = true # a failed first install is removed, so the next run does not stop on "cannot re-use a name"
+  timeout         = var.helm_timeout
 
   values = [yamlencode({
     name           = "${each.value.release_name}-tls"
@@ -92,14 +93,15 @@ resource "helm_release" "spc" {
 # The NLB is created by the AWS Load Balancer Controller from the Service annotations.
 # The pod mounts the CSI volume: that mount creates the Kubernetes TLS Secret <key><suffix> and keeps it in step with Secrets Manager
 resource "helm_release" "gw" {
-  for_each   = var.gateways
-  name       = each.value.release_name
-  namespace  = kubernetes_namespace_v1.gw[each.key].metadata[0].name
-  repository = var.chart_repository
-  chart      = "gateway"
-  version    = var.istio_version
-  wait       = var.helm_wait
-  timeout    = var.helm_timeout
+  for_each        = var.gateways
+  name            = each.value.release_name
+  namespace       = kubernetes_namespace_v1.gw[each.key].metadata[0].name
+  repository      = var.chart_repository
+  chart           = "gateway"
+  version         = var.istio_version
+  wait            = var.helm_wait
+  cleanup_on_fail = true # a failed first install is removed, so the next run does not stop on "cannot re-use a name"
+  timeout         = var.helm_timeout
 
   values = [yamlencode({
     autoscaling  = { enabled = false }

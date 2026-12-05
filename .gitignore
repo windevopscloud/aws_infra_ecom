@@ -5,3 +5,4 @@ tfplan
 tfplan_*
 crash.log
 .terraform.lock.hcl.bak
+tfplan-*

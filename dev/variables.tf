@@ -350,6 +350,7 @@ variable "cognito_pools" {
       token_minutes = number
     })
     test_users = list(string)
+    mfa        = optional(string, "OFF") # OFF, OPTIONAL or ON (authenticator app)
   }))
 }
 
