@@ -6,9 +6,9 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Image name from mirror/images.json, or leave empty to mirror all"
+        description: "Image name from mirror/images.json, or all to mirror every image"
         required: false
-        default: ""
+        default: "all"
 
 env:
   AWS_REGION: us-east-1
@@ -28,7 +28,7 @@ jobs:
         env:
           ONLY: ${{ github.event.inputs.only }}
         run: |
-          if [ -z "$ONLY" ]; then
+          if [ -z "$ONLY" ] || [ "$ONLY" = "all" ]; then
             M=$(jq -c '{include: .}' mirror/images.json)
           else
             M=$(jq -c --arg n "$ONLY" '{include: [.[] | select(.name == $n)]}' mirror/images.json)
