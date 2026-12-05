@@ -14,6 +14,15 @@ spec:
     - match:
         - uri:
             prefix: {{ .prefix | quote }}
+      {{- if or .rewrite .authority }}
+      rewrite:
+        {{- if .rewrite }}
+        uri: {{ .rewrite | quote }}
+        {{- end }}
+        {{- if .authority }}
+        authority: {{ .authority | quote }}
+        {{- end }}
+      {{- end }}
       route:
         - destination:
             host: {{ .service }}.{{ .namespace }}.svc.cluster.local

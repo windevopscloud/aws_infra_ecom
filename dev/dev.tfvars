@@ -225,6 +225,20 @@ apigw_nlb_wait_attempts           = 90
 apigw_nlb_wait_interval_seconds   = 10
 apigw_waf_managed_rule_group      = "AWSManagedRulesCommonRuleSet"
 
+# Public sites without Cognito (the site has its own login). CNAME at the DNS provider: host -> output site_domain_names
+apigw_sites = {
+  grafana = {
+    host            = "grafana-ecom.windevopscloud.com"
+    gateway         = "ext"
+    cert_ssm        = "/ecom-dev/acm/extapi-cert-arn" # the same wildcard certificate
+    upstream_prefix = "grafana"
+    waf_rate_limit  = 500
+    allowed_cidrs   = [] # empty = open to the internet; put your public IP as "x.x.x.x/32" to lock it down
+    rate            = 20
+    burst           = 40
+  }
+}
+
 # Istio Gateway objects and temporary fixed-response routes (remove an entry when the real service is deployed)
 istio_gateway_selector_label = "istio"
 istio_gateway_port_name      = "https"
@@ -243,6 +257,8 @@ istio_service_routes = {
     { prefix = "/api/payment", service = "payment", namespace = "ecom", port = 8080 },
     { prefix = "/api/delivery", service = "delivery", namespace = "ecom", port = 8080 },
     { prefix = "/webhooks/stripe", service = "payment", namespace = "ecom", port = 8080 },
+    # Grafana (site grafana-ecom in apigw_sites): /grafana/x on the Istio ingress gateway becomes /x, with the public host name as Host header
+    { prefix = "/grafana/", service = "grafana", namespace = "observability", port = 80, rewrite = "/", authority = "grafana-ecom.windevopscloud.com" },
   ]
   int = [
     { prefix = "/api/backoffice", service = "backoffice", namespace = "ecom", port = 8080 },
@@ -661,4 +677,95 @@ postgres_users = {
   order     = { database = "ecom_order" }
   payment   = { database = "ecom_payment" }
   inventory = { database = "ecom_inventory" }
+}
+
+# ---- Observability: metrics only (Prometheus, kube-state-metrics, node-exporter, Grafana) on the stateful node ----
+# Images (mirror/images.json) are in ECR as <account>.dkr.ecr.<region>.amazonaws.com/<repository>:<tag>
+observability_namespace = "observability"
+observability_storage_class = {
+  create          = true
+  name            = "gp3-observability"
+  provisioner     = "ebs.csi.aws.com"
+  volume_type     = "gp3"
+  encrypted       = true
+  fs_type         = "ext4"
+  reclaim_policy  = "Delete"
+  binding_mode    = "WaitForFirstConsumer"
+  allow_expansion = true
+}
+observability_stack = {
+  release_name    = "metrics"
+  helm_wait       = true
+  helm_timeout    = 600
+  pull_policy     = "IfNotPresent"
+  scrape_interval = "30s"
+  node_selector   = { "node-pool" = "stateful" }
+  tolerations     = [{ key = "workload", operator = "Equal", value = "stateful", effect = "NoSchedule" }]
+  prometheus = {
+    image        = { repository = "prometheus/prometheus", tag = "v3.5.0" }
+    retention    = "7d"
+    storage_size = "10Gi"
+    resources = {
+      requests = { cpu = "150m", memory = "768Mi" }
+      limits   = { memory = "1Gi" }
+    }
+  }
+  kube_state_metrics = {
+    image = { repository = "kube-state-metrics/kube-state-metrics", tag = "v2.16.0" }
+    resources = {
+      requests = { cpu = "20m", memory = "64Mi" }
+      limits   = { memory = "128Mi" }
+    }
+  }
+  node_exporter = {
+    image = { repository = "prometheus/node-exporter", tag = "v1.9.1" }
+    port  = 9100
+    resources = {
+      requests = { cpu = "10m", memory = "32Mi" }
+      limits   = { memory = "64Mi" }
+    }
+  }
+  # logs and traces run on the platform nodes
+  loki = {
+    image         = { repository = "grafana/loki", tag = "3.5.0" }
+    retention     = "168h"
+    storage_size  = "10Gi"
+    node_selector = { "node-pool" = "platform" }
+    tolerations   = [{ key = "workload", operator = "Equal", value = "platform", effect = "NoSchedule" }]
+    resources = {
+      requests = { cpu = "100m", memory = "256Mi" }
+      limits   = { memory = "512Mi" }
+    }
+  }
+  tempo = {
+    image         = { repository = "grafana/tempo", tag = "2.8.1" }
+    retention     = "168h"
+    storage_size  = "10Gi"
+    node_selector = { "node-pool" = "platform" }
+    tolerations   = [{ key = "workload", operator = "Equal", value = "platform", effect = "NoSchedule" }]
+    resources = {
+      requests = { cpu = "100m", memory = "256Mi" }
+      limits   = { memory = "512Mi" }
+    }
+  }
+  # log collector, one pod per node
+  alloy = {
+    image = { repository = "grafana/alloy", tag = "v1.10.0" }
+    resources = {
+      requests = { cpu = "20m", memory = "64Mi" }
+      limits   = { memory = "256Mi" }
+    }
+  }
+  grafana = {
+    image = { repository = "grafana/grafana", tag = "12.1.0" }
+    resources = {
+      requests = { cpu = "50m", memory = "128Mi" }
+      limits   = { memory = "256Mi" }
+    }
+    admin_user           = "admin"
+    root_url             = "https://grafana-ecom.windevopscloud.com/"
+    password_length      = 24
+    secret_name          = "ecom/dev/grafana/admin"
+    secret_recovery_days = 0
+  }
 }

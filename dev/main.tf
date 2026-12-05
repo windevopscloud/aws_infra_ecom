@@ -232,6 +232,13 @@ locals {
       nlb_name = var.istio_gateways[k].nlb_name
     })
   }
+
+  # public sites without Cognito (Grafana): the upstream host is the Istio ingress gateway named by gateway
+  apigw_sites = {
+    for k, s in var.apigw_sites : k => merge(s, {
+      upstream_host = var.istio_gateways[s.gateway].host
+    })
+  }
 }
 
 # Ordering only: the API Gateway module waits for the Istio ingress gateways
@@ -249,6 +256,7 @@ module "apigw" {
   pool_arns           = module.cognito.pool_arns
   resource_server_ids = module.cognito.resource_server_ids
   apis                = local.apigw_apis
+  sites               = local.apigw_sites
 
   api_base_path               = var.apigw_api_base_path
   open_base_path              = var.apigw_open_base_path
@@ -403,4 +411,17 @@ module "service_access" {
     Environment = "ecom-${var.environment}"
     Terraform   = "true"
   }
+}
+
+# Metrics: Prometheus, kube-state-metrics, node-exporter and Grafana on the stateful node. Images must be mirrored first (mirror-images workflow)
+module "observability" {
+  source = "./observability"
+
+  aws_region    = var.aws_region
+  namespace     = var.observability_namespace
+  storage_class = var.observability_storage_class
+  stack         = var.observability_stack
+
+  # nodes, the EBS CSI driver and Karpenter (which creates the stateful node) must exist; the images must already be in ECR
+  depends_on = [module.eks, module.karpenter]
 }

@@ -76,3 +76,18 @@ variable "istio_ingress_id" {
   description = "Ordering only: id of the resource that waits for the Istio ingress gateways"
   type        = string
 }
+
+variable "sites" {
+  type = map(object({
+    host            = string
+    gateway         = string
+    upstream_host   = string
+    upstream_prefix = string
+    cert_ssm        = string
+    waf_rate_limit  = number
+    allowed_cidrs   = optional(list(string), [])
+    rate            = number
+    burst           = number
+  }))
+  description = "Public sites without Cognito (for example Grafana). gateway is the key in apis whose NLB serves the site, upstream_host and upstream_prefix are where every path is sent on the Istio ingress gateway, allowed_cidrs (empty = open to the internet) limits who can reach it"
+}

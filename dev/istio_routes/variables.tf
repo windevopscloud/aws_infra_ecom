@@ -52,8 +52,10 @@ variable "service_routes" {
     service   = string
     namespace = string
     port      = number
+    rewrite   = optional(string)
+    authority = optional(string)
   })))
-  description = "Routes per Istio ingress gateway key: a path prefix sent to a Kubernetes service (plain HTTP inside the cluster)"
+  description = "Routes per Istio ingress gateway key: a path prefix sent to a Kubernetes service (plain HTTP inside the cluster). rewrite replaces the matched prefix, authority replaces the Host header"
 }
 
 variable "helm_timeout" {

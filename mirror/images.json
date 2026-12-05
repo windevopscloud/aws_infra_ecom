@@ -17,5 +17,12 @@
  { "name": "cassandra-system-logger", "src": "ghcr.io/k8ssandra/system-logger", "repo": "k8ssandra/system-logger", "tag": "v1.33.2" },
  { "name": "cassandra-config-builder", "src": "ghcr.io/datastax/cass-config-builder", "repo": "datastax/cass-config-builder", "tag": "1.0-ubi" },
  { "name": "cassandra-k8ssandra-client", "src": "ghcr.io/k8ssandra/k8ssandra-client", "repo": "k8ssandra/k8ssandra-client", "tag": "v0.9.5" },
- { "name": "cassandra-server", "src": "ghcr.io/k8ssandra/cass-management-api", "repo": "k8ssandra/cass-management-api", "tag": "4.1.7-ubi" }
+ { "name": "cassandra-server", "src": "ghcr.io/k8ssandra/cass-management-api", "repo": "k8ssandra/cass-management-api", "tag": "4.1.7-ubi" },
+ { "name": "prometheus", "src": "quay.io/prometheus/prometheus", "repo": "prometheus/prometheus", "tag": "v3.5.0" },
+ { "name": "kube-state-metrics", "src": "registry.k8s.io/kube-state-metrics/kube-state-metrics", "repo": "kube-state-metrics/kube-state-metrics", "tag": "v2.16.0" },
+ { "name": "node-exporter", "src": "quay.io/prometheus/node-exporter", "repo": "prometheus/node-exporter", "tag": "v1.9.1" },
+ { "name": "grafana", "src": "docker.io/grafana/grafana", "repo": "grafana/grafana", "tag": "12.1.0" },
+ { "name": "loki", "src": "docker.io/grafana/loki", "repo": "grafana/loki", "tag": "3.5.0" },
+ { "name": "tempo", "src": "docker.io/grafana/tempo", "repo": "grafana/tempo", "tag": "2.8.1" },
+ { "name": "alloy", "src": "docker.io/grafana/alloy", "repo": "grafana/alloy", "tag": "v1.10.0" }
 ]
