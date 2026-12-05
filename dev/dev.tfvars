@@ -364,6 +364,7 @@ kafka_topics = {
   "ecom.inventory.events"    = { partitions = 3, replicas = 3, config = { "retention.ms" = "604800000" } }
   "ecom.delivery.events"     = { partitions = 3, replicas = 3, config = { "retention.ms" = "604800000" } }
   "ecom.notification.events" = { partitions = 3, replicas = 3, config = { "retention.ms" = "604800000" } }
+  "ecom.catalog.events"      = { partitions = 3, replicas = 3, config = { "cleanup.policy" = "compact" } }
 }
 # One TLS client certificate per service; ACLs limit what each can write and read (consumer groups use the <service>- prefix)
 kafka_users = {
@@ -393,6 +394,13 @@ kafka_users = {
   notification = { acls = [
     { resource_type = "topic", name = "ecom.", pattern_type = "prefix", operations = ["Read", "Describe"] },
     { resource_type = "group", name = "notification-", pattern_type = "prefix", operations = ["Read"] }
+  ] }
+  catalog = { acls = [
+    { resource_type = "topic", name = "ecom.catalog.events", pattern_type = "literal", operations = ["Write", "Describe"] }
+  ] }
+  cart = { acls = [
+    { resource_type = "topic", name = "ecom.catalog.events", pattern_type = "literal", operations = ["Read", "Describe"] },
+    { resource_type = "group", name = "cart-", pattern_type = "prefix", operations = ["Read"] }
   ] }
 }
 
