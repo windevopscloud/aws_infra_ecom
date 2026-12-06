@@ -72,6 +72,7 @@ resource "helm_release" "nodepool" {
   values = [yamlencode({
     name                = each.key
     amiAlias            = var.ami_alias
+    imdsHopLimit        = var.imds_hop_limit
     instanceProfile     = aws_iam_instance_profile.node.name
     subnetIds           = var.subnet_ids
     securityGroupIds    = [var.node_security_group_id]

@@ -95,3 +95,8 @@ variable "nodepools" {
   }))
   description = "One NodePool and EC2NodeClass per key"
 }
+
+variable "imds_hop_limit" {
+  type        = number
+  description = "Hop limit of the instance metadata service on Karpenter nodes. 1 = pods cannot read the node's IAM credentials; 2 = they can"
+}

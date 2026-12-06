@@ -1,5 +1,6 @@
 name: general
 amiAlias: al2023@latest
+imdsHopLimit: 2
 instanceProfile: ""
 subnetIds: []
 securityGroupIds: []

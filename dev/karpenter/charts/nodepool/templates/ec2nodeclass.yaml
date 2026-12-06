@@ -21,10 +21,10 @@ spec:
         volumeType: gp3
         encrypted: true
         deleteOnTermination: true
-  # same as the managed node group: IMDSv2 only, hop limit 2
+  # same as the managed node group: IMDSv2 only, hop limit from var.imds_hop_limit
   metadataOptions:
     httpEndpoint: enabled
     httpTokens: required
-    httpPutResponseHopLimit: 2
+    httpPutResponseHopLimit: {{ .Values.imdsHopLimit }}
   tags:
     {{- toYaml .Values.tags | nindent 4 }}

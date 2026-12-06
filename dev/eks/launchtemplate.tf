@@ -19,11 +19,12 @@ resource "aws_launch_template" "eks_nodes" {
     }
   }
 
-  # IMDSv2 only
+  # IMDSv2 only. Hop limit 1: a pod cannot reach the metadata service, so it cannot read the node's IAM credentials
+  # (pods that need AWS use their own role through the service account). Host network pods such as the VPC CNI are not affected.
   metadata_options {
     http_endpoint               = "enabled"
     http_tokens                 = "required"
-    http_put_response_hop_limit = 2
+    http_put_response_hop_limit = var.imds_hop_limit
   }
 
   tag_specifications {

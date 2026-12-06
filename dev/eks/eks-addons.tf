@@ -25,6 +25,9 @@ resource "aws_eks_addon" "vpc_cni" {
   resolve_conflicts_on_create = "OVERWRITE"
   resolve_conflicts_on_update = "OVERWRITE"
 
+  # NetworkPolicy objects (the ecom services' chart) are only enforced when this is on
+  configuration_values = var.vpc_cni_network_policy ? jsonencode({ enableNetworkPolicy = "true" }) : null
+
   depends_on = [aws_eks_node_group.this]
 }
 

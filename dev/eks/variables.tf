@@ -109,3 +109,18 @@ variable "tags" {
   type    = map(string)
   default = {}
 }
+
+variable "log_retention_days" {
+  type        = number
+  description = "Days the EKS control plane logs (api, audit, authenticator) stay in CloudWatch"
+}
+
+variable "imds_hop_limit" {
+  type        = number
+  description = "Hop limit of the instance metadata service on the managed nodes. 1 = pods cannot read the node's IAM credentials; 2 = they can"
+}
+
+variable "vpc_cni_network_policy" {
+  type        = bool
+  description = "Turn on Kubernetes NetworkPolicy enforcement in the VPC CNI add-on"
+}

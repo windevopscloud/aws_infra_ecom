@@ -29,6 +29,9 @@ module "eks" {
   lt_instance_types                        = var.lt_instance_types
   lt_disk_size                             = var.lt_disk_size
   lt_key_name                              = var.lt_key_name
+  log_retention_days                       = var.eks_log_retention_days
+  imds_hop_limit                           = var.imds_hop_limit
+  vpc_cni_network_policy                   = var.eks_vpc_cni_network_policy
 
   tags = {
     Environment = "ecom-${var.environment}"
@@ -83,6 +86,7 @@ module "karpenter" {
   helm_timeout                         = var.karpenter_helm_timeout
   interruption_queue_retention_seconds = var.karpenter_interruption_queue_retention_seconds
   ami_alias                            = var.karpenter_ami_alias
+  imds_hop_limit                       = var.imds_hop_limit
   node_volume_size                     = var.karpenter_node_volume_size
   nodepools                            = var.karpenter_nodepools
 

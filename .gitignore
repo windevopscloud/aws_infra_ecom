@@ -6,3 +6,6 @@ tfplan_*
 crash.log
 .terraform.lock.hcl.bak
 tfplan-*
+
+# Graphify output
+graphify-out/

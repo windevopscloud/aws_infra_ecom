@@ -39,8 +39,11 @@ karpenter_controller_resources = {
 karpenter_isolated_vpc                         = true # no VPC endpoint for the pricing API
 karpenter_helm_timeout                         = 900
 karpenter_interruption_queue_retention_seconds = 300
-karpenter_ami_alias                            = "al2023@latest"
-karpenter_node_volume_size                     = 20
+# al2023@latest = nodes move to every new Amazon Linux image. To pin, use al2023@v<date> (the date in the AMI name), found with:
+#   aws ssm get-parameter --name /aws/service/eks/optimized-ami/1.35/amazon-linux-2023/x86_64/standard/recommended/image_name --query Parameter.Value --output text
+# the name ends with -v20260xxx: use that as al2023@v20260xxx
+karpenter_ami_alias        = "al2023@latest"
+karpenter_node_volume_size = 20
 
 # Sandbox limits: only t3/t3a up to medium, m4.large, m5.large; max 9 instances in the account (6 already used:
 # 1 runner, tools box, 3 system nodes; the system nodes go to 2 later). Layout: 2 system + stateful 1 + platform 3 + general up to 1.
@@ -383,6 +386,7 @@ kafka_users = {
   inventory = { acls = [
     { resource_type = "topic", name = "ecom.inventory.events", pattern_type = "literal", operations = ["Write", "Describe"] },
     { resource_type = "topic", name = "ecom.order.events", pattern_type = "literal", operations = ["Read", "Describe"] },
+    { resource_type = "topic", name = "ecom.catalog.events", pattern_type = "literal", operations = ["Read", "Describe"] },
     { resource_type = "group", name = "inventory-", pattern_type = "prefix", operations = ["Read"] }
   ] }
   delivery = { acls = [
@@ -816,3 +820,8 @@ stripe = {
   secret_recovery_days = 0
   placeholder          = "not-set"
 }
+
+# ---- Node and cluster hardening ----
+eks_log_retention_days     = 7
+imds_hop_limit             = 1 # pods cannot read the node's IAM credentials (every AWS-calling pod here uses its own role)
+eks_vpc_cni_network_policy = true

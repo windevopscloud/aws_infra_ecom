@@ -107,3 +107,13 @@ resource "aws_eks_access_policy_association" "runner" {
 
   depends_on = [aws_eks_access_entry.runner]
 }
+
+# EKS creates the control plane log group itself and keeps its logs forever. Set how long they stay.
+# A CLI call and not an aws_cloudwatch_log_group resource: the group already exists after every cluster create, so a resource would fail with "already exists".
+resource "terraform_data" "log_retention" {
+  triggers_replace = [aws_eks_cluster.this.arn, var.log_retention_days]
+
+  provisioner "local-exec" {
+    command = "for i in 1 2 3 4 5 6; do aws logs put-retention-policy --region ${var.aws_region} --log-group-name /aws/eks/${aws_eks_cluster.this.name}/cluster --retention-in-days ${var.log_retention_days} && exit 0; sleep 10; done; exit 1"
+  }
+}

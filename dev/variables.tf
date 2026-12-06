@@ -1033,3 +1033,18 @@ variable "stripe" {
   })
   description = "Secrets Manager secret with the Stripe keys read by the payment service. Terraform creates it with placeholders; put the real test keys in with put-secret-value"
 }
+
+variable "eks_log_retention_days" {
+  type        = number
+  description = "Days the EKS control plane logs stay in CloudWatch"
+}
+
+variable "imds_hop_limit" {
+  type        = number
+  description = "Hop limit of the instance metadata service on the managed and Karpenter nodes (1 = pods cannot read the node's IAM credentials)"
+}
+
+variable "eks_vpc_cni_network_policy" {
+  type        = bool
+  description = "Enforce Kubernetes NetworkPolicy objects (VPC CNI add-on setting)"
+}
