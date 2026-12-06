@@ -242,6 +242,18 @@ jobs:
         if: github.event.inputs.action == 'apply'
         run: terraform apply -input=false -no-color "tfplan-${VAR_BACKEND}"
 
-      - name: Terraform Destroy
+      # Destroy runs in two stages. The runner reaches STS, EKS and EC2 through the VPC
+      # endpoints that module.eks owns; one destroy removes those endpoints while it still
+      # waits on the node group and cluster, the runner loses its path, the waiting call hangs
+      # and AWS rejects it with "Signature expired". So the slow EKS deletes go first, while
+      # the endpoints still exist, and the endpoints and the rest go second.
+      - name: Terraform Destroy - stage 1 (workloads, node group, EKS cluster)
+        if: github.event.inputs.action == 'destroy'
+        run: |
+          terraform destroy -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -auto-approve \
+            -target=module.eks.aws_eks_node_group.this \
+            -target=module.eks.aws_eks_cluster.this
+
+      - name: Terraform Destroy - stage 2 (everything left, including the VPC endpoints)
         if: github.event.inputs.action == 'destroy'
         run: terraform destroy -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -auto-approve
