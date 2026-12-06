@@ -242,18 +242,40 @@ jobs:
         if: github.event.inputs.action == 'apply'
         run: terraform apply -input=false -no-color "tfplan-${VAR_BACKEND}"
 
-      # Destroy runs in two stages. The runner reaches STS, EKS and EC2 through the VPC
-      # endpoints that module.eks owns; one destroy removes those endpoints while it still
-      # waits on the node group and cluster, the runner loses its path, the waiting call hangs
-      # and AWS rejects it with "Signature expired". So the slow EKS deletes go first, while
-      # the endpoints still exist, and the endpoints and the rest go second.
-      - name: Terraform Destroy - stage 1 (workloads, node group, EKS cluster)
+      # Destroy runs in three stages. The runner reaches STS, EKS, EC2, Secrets Manager and the
+      # other AWS APIs through the VPC endpoints that module.eks owns. If the endpoints go first
+      # (or while a slow delete is still waiting) the runner loses its path: waiting calls hang
+      # and AWS rejects them with "Signature expired", or a call such as deleting a secret stalls
+      # for 15 minutes. So:
+      #   1  node group and EKS cluster (slow deletes, endpoints still there)
+      #   2  everything except the VPC endpoints and their security group (secrets, databases,
+      #      API Gateway, Cognito, add-ons ... all still reachable)
+      #   3  the VPC endpoints, their security group and anything left
+      - name: Terraform Destroy - stage 1 (node group, EKS cluster)
         if: github.event.inputs.action == 'destroy'
         run: |
           terraform destroy -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -auto-approve \
             -target=module.eks.aws_eks_node_group.this \
             -target=module.eks.aws_eks_cluster.this
 
-      - name: Terraform Destroy - stage 2 (everything left, including the VPC endpoints)
+      - name: Terraform Destroy - stage 2 (everything except the VPC endpoints)
+        if: github.event.inputs.action == 'destroy'
+        run: |
+          set -euo pipefail
+          terraform state list > "${RUNNER_TEMP}/all-resources.txt"
+          # data sources are not destroyed; endpoints and their security group wait for stage 3
+          grep -v -E '(^|\.)data\.|aws_vpc_endpoint|vpc_endpoint_eks_sg' "${RUNNER_TEMP}/all-resources.txt" > "${RUNNER_TEMP}/stage2-targets.txt" || true
+          args=()
+          while IFS= read -r addr; do
+            [ -n "${addr}" ] && args+=("-target=${addr}")
+          done < "${RUNNER_TEMP}/stage2-targets.txt"
+          echo "Stage 2 targets: ${#args[@]} resources" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "${#args[@]}" -eq 0 ]; then
+            echo "Nothing left for stage 2"
+          else
+            terraform destroy -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -auto-approve "${args[@]}"
+          fi
+
+      - name: Terraform Destroy - stage 3 (VPC endpoints and the rest)
         if: github.event.inputs.action == 'destroy'
         run: terraform destroy -var-file="${VAR_BACKEND}.tfvars" -input=false -no-color -auto-approve
