@@ -242,7 +242,7 @@ jobs:
         if: github.event.inputs.action == 'apply'
         run: terraform apply -input=false -no-color "tfplan-${VAR_BACKEND}"
 
-      # Destroy runs in three stages. The runner reaches STS, EKS, EC2, Secrets Manager and the
+      # Destroy runs in four stages (0 to 3). The runner reaches STS, EKS, EC2, Secrets Manager and the
       # other AWS APIs through the VPC endpoints that module.eks owns. If the endpoints go first
       # (or while a slow delete is still waiting) the runner loses its path: waiting calls hang
       # and AWS rejects them with "Signature expired", or a call such as deleting a secret stalls
@@ -251,6 +251,36 @@ jobs:
       #   2  everything except the VPC endpoints and their security group (secrets, databases,
       #      API Gateway, Cognito, add-ons ... all still reachable)
       #   3  the VPC endpoints, their security group and anything left
+      # Stage 0: the databases and Kafka are removed while the nodes, Karpenter, the operators and the storage driver still run.
+      # Left to Terraform, the node pools are deleted in parallel, the pods lose their nodes and volumes, and the Helm uninstall of
+      # the Kafka manifests waits for its Kafka resources until "context deadline exceeded". Best effort: it never fails the job.
+      - name: Terraform Destroy - stage 0 (clean up Kafka, MongoDB, Cassandra)
+        if: github.event.inputs.action == 'destroy'
+        continue-on-error: true
+        run: |
+          set +e
+          command -v kubectl >/dev/null || { echo "kubectl is not on the runner, stage 0 skipped"; exit 0; }
+          CLUSTER=$(aws eks list-clusters --region "${AWS_REGION}" --query 'clusters[0]' --output text)
+          { [ -z "${CLUSTER}" ] || [ "${CLUSTER}" = "None" ]; } && { echo "no cluster, stage 0 skipped"; exit 0; }
+          aws eks update-kubeconfig --name "${CLUSTER}" --region "${AWS_REGION}" || exit 0
+          kubectl get nodes >/dev/null 2>&1 || { echo "cluster not reachable, stage 0 skipped"; exit 0; }
+          # kind:namespace pairs. Deleting the resource lets the operator remove the pods and the volumes in order.
+          for item in kafkatopic:kafka kafkauser:kafka kafka:kafka mongodbcommunity:mongodb cassandradatacenter:cassandra; do
+            kind="${item%%:*}"; ns="${item##*:}"
+            kubectl get "${kind}" -n "${ns}" >/dev/null 2>&1 || continue
+            echo "deleting ${kind} in ${ns}"
+            kubectl delete "${kind}" --all -n "${ns}" --wait=true --timeout=300s
+            # still there after 5 minutes: the operator is not answering, so remove the finalizers
+            for name in $(kubectl get "${kind}" -n "${ns}" -o name 2>/dev/null); do
+              echo "removing finalizers of ${name}"
+              kubectl patch "${name}" -n "${ns}" --type=merge -p '{"metadata":{"finalizers":null}}'
+            done
+          done
+          for ns in kafka mongodb cassandra; do
+            kubectl delete pvc --all -n "${ns}" --wait=false 2>/dev/null
+          done
+          echo "stage 0 done"
+
       - name: Terraform Destroy - stage 1 (node group, EKS cluster)
         if: github.event.inputs.action == 'destroy'
         run: |
