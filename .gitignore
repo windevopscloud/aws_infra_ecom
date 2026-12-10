@@ -9,3 +9,6 @@ tfplan-*
 
 # Graphify output
 graphify-out/
+
+# Archify output
+.archify/
